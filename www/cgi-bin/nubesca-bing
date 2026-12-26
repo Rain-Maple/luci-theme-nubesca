@@ -1,7 +1,7 @@
 #!/bin/sh
-# Nubesca · Bing 每日图：把 HPImageArchive 里的图片地址解析出来，回一个 302，
-# 浏览器拿到的是 bing.com 上的原图（跨域图片可以直接当 CSS 背景，不需要 CORS）。
-# 解析结果缓存在 /tmp 里 6 小时，避免每次开页面都去问一次 Bing。
+# Nubesca · Bing daily image: resolve the URL from HPImageArchive and answer with a 302,
+# so the browser gets the original image from bing.com (cross-origin images work as CSS backgrounds, no CORS needed).
+# The resolved URL is cached in /tmp for 6 hours so opening a page does not query Bing every time.
 
 CACHE="/tmp/nubesca-bing-cache"
 now=$(date +%s)

@@ -2,19 +2,21 @@
  Nubesca · LuCI theme login page (ucode template)
  Licensed to the public under the Apache License 2.0.
 
- 登录卡片改成服务端直出：不再依赖 ui.instantiateView('nubesca.sysauth') 去调视图的 render()。
- 那套写法在 LuCI 26.351（3.1 那台）的 ui.js 里只「加载模块、返回 view」，不会调 render，
- 结果表单一直停在 <section hidden> 里，页面只有转圈 —— 登录页直接打不开。
- 这里把表单直接放进 #modal_overlay 的 .modal.login 里，视觉效果与原来弹窗版完全一致
- （样式仍来自 nubesca.css 的 `body #modal_overlay .modal.login …` 那组），
- 但不再需要任何 JS 才能真正看到表单。
+ The login card is rendered server-side now: it no longer relies on
+ ui.instantiateView('nubesca.sysauth') calling the view's render(). In the ui.js of
+ LuCI 26.351 that only loads the module and returns the view, so the form stayed inside
+ <section hidden> and the page showed nothing but a spinner — the login page was unusable.
+ The form is placed directly in #modal_overlay's .modal.login; it looks exactly like the old
+ modal version (the styles still come from the `body #modal_overlay .modal.login …` block in
+ nubesca.css) but no JS is needed to see it.
 -#}
 {% include('header', { blank_page: true }) %}
 
 <div class="lm-login">
 	<div class="modal login">
-		{# 品牌标与侧栏共用同一段内联 SVG（几何、点色都走令牌）；h4 的文字仍留在 DOM 里做无障碍名，
-		   视觉上由 CSS 的 color:transparent / font-size:0 隐去 #}
+		{# The brand mark shares the sidebar's inline SVG (geometry and dot colour come from tokens); the
+		   h4 text stays in the DOM as the accessible name and is hidden by CSS
+		   (color:transparent / font-size:0) #}
 		<h4>{{ _('Authorization Required') }}<span class="lm-login-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="48" height="48" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(9.5,-1)"><path d="M10 46 V20 L35 46 V30"/><circle class="lm-mark-dot" cx="35" cy="20" r="4" stroke="none"/></g></svg></span></h4>
 
 		<form method="post" id="lm-login-form">
@@ -44,13 +46,14 @@
 			{% endif %}
 		</form>
 
-		{# 按钮留在 form 外面，才能命中 `body #modal_overlay .modal.login > button` 那条全宽样式；
-		   用 form 属性把它挂到上面的表单上，回车与点击都走原生提交 #}
+		{# The button stays outside the form so the full-width rule
+		   `body #modal_overlay .modal.login > button` applies; the form attribute ties it to the form
+		   above, so Enter and click both submit natively #}
 		<button type="submit" form="lm-login-form" class="btn cbi-button-positive important">{{ _('Log in') }}</button>
 	</div>
 </div>
 
-{# 留一个空的 #view：LuCI 某些版本会在出错时往这里写空内容，缺了会再抛一次 #}
+{# An empty #view is kept because some LuCI versions write empty content here on error and throw again when it is missing #}
 <div id="view"></div>
 
 {% include('footer', { blank_page: true }) %}

@@ -1,6 +1,6 @@
 root = true
 
-# 仓库里一律 LF：Makefile 与 sh 脚本带 CRLF 会直接编译/运行失败
+# LF everywhere in this repo: a CRLF in the Makefile or a shell script breaks the build or the run
 [*]
 charset = utf-8
 end_of_line = lf

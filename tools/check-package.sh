@@ -1,9 +1,9 @@
 #!/bin/sh
-# Nubesca 打包前自检（在仓库根执行，或直接 sh tools/check-package.sh）
-#   1) Makefile 里引用的每个源路径都必须存在
-#   2) 不允许多余的 CRLF（Makefile / .ut / sh 带 CRLF 会编译或运行失败）
-#   3) 关键文件齐全
-# 通过后退出码 0，可直接进 SDK 里 make。
+# Nubesca pre-build self-check (run from the repo root, or: sh tools/check-package.sh)
+#   1) every source path referenced by the Makefile must exist
+#   2) no stray CRLF (CRLF in the Makefile / .ut / sh breaks the build or the run)
+#   3) all critical files present
+# Exits 0 when everything passes, so it can gate make inside the SDK.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1

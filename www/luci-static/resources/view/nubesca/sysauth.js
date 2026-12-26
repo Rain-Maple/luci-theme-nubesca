@@ -2,7 +2,7 @@
 'require ui';
 'require view';
 
-/* Nubesca 登录页视图：把表单搬进弹窗并对齐 LuCI 登录流程 */
+/* Nubesca login view: move the form into the modal and follow LuCI's login flow */
 return view.extend({
 	render() {
 		const form = document.querySelector('form');

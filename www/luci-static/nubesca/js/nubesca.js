@@ -1,4 +1,4 @@
-/* Nubesca · 主题交互：抽屉菜单 / 明暗切换 */
+/* Nubesca · theme behaviour: drawer menu and light/dark switching */
 (function () {
 	function onReady(fn) {
 		if (document.readyState === 'loading')
@@ -9,7 +9,11 @@
 
 	function storedMode() {
 		var m = null;
-		// 改名前的旧键 lumen-mode 兜底，避免丢用户已选的深浅偏好
+		/* one frame with transitions disabled while switching: the accent is swapped through custom
+		   properties on :root, while buttons and grouped controls carry 0.16~0.2s border-color and
+		   box-shadow transitions. This is mostly a safety net — a whole page once kept its old colours
+		   after the switch (properties changed, controls did not) and two forced frames fixed it for
+		   good; it also removes the border fading from the old accent to the new one. */
 		try { m = localStorage.getItem('nubesca-mode') || localStorage.getItem('lumen-mode'); } catch (e) {}
 		return (m === 'light' || m === 'dark' || m === 'auto') ? m : 'auto';
 	}
@@ -30,10 +34,7 @@
 		const root = document.documentElement;
 		const eff = effectiveMode(mode);
 
-		/* 切换瞬间盖一层「禁过渡」：主题色是靠 :root 上的自定义属性换的，而按钮/合体控件
-		   各自带 0.16~0.2s 的 border-color、box-shadow 过渡。不过这层主要是兜底——
-		   实测偶发过一次整页颜色不跟手（属性已换、控件还留旧色），加这两帧强制失效后
-		   再没出现过；顺带消掉切换时描边从旧色渐变到新色的那一下抖。 */
+		/* lock background scrolling while the drawer is open: a single swipe on a phone drags the page and the scrim with it */
 		root.classList.add('lm-mode-switching');
 		root.setAttribute('data-theme', eff);
 		root.setAttribute('data-darkmode', eff === 'dark' ? 'true' : 'false');
@@ -66,7 +67,9 @@
 			body.classList.toggle('lm-nav-open', open);
 			if (burger)
 				burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-			/* 抽屉打开时锁住背景滚动：手机上一划就带着页面跑，遮罩也跟着错位 */
+			/* the single burger on the left of the topbar does two jobs (same icon and position at every width):
+		   ≥1200 — collapses the sidebar between full width and a 72px icon rail, state kept in localStorage;
+		   <1200 — opens and closes the drawer (there is no rail form on narrow screens). */
 			document.documentElement.style.overflow = open ? 'hidden' : '';
 		}
 
@@ -81,9 +84,7 @@
 		if (scrim)
 			scrim.addEventListener('click', closeDrawer);
 
-		/* 顶栏左侧那一个汉堡按钮管两件事（图标与位置各档一致）：
-		   ≥1200 —— 侧栏在「完整 / 72px 图标窄条」之间折叠，状态存 localStorage；
-		   <1200 —— 打开 / 关闭抽屉侧栏（窄屏没有窄条形态）。 */
+		/* the label follows the width: "Collapse/Expand sidebar" on desktop, "Menu" on narrow screens */
 		const WIDE_MQ = window.matchMedia('(min-width: 1200px)');
 		const RAIL_KEY = 'nubesca-rail';
 
@@ -91,7 +92,7 @@
 			return document.documentElement.classList.contains('lm-rail');
 		}
 
-		/* 提示语随形态变：桌面「收起/展开侧栏」，窄屏「菜单」 */
+		/* crossing 1200 must swap the label and aria (the rail state itself is driven by the CSS media query) */
 		function syncBurger() {
 			if (!burger)
 				return;
@@ -118,7 +119,9 @@
 				}
 				setDrawer(!body.classList.contains('lm-nav-open'));
 			});
-			/* 跨过 1200 时提示语与 aria 要跟着换（窄条状态本身由 CSS 媒体查询控制） */
+			/* drawer gestures: swipe right within 28px of the left edge to open, swipe left on the drawer to close.
+		   no 'ontouchstart' in window gate — desktop never receives touch events, so the logic stays
+		   inert there and can still be regression-tested with synthetic TouchEvents */
 			if (WIDE_MQ.addEventListener)
 				WIDE_MQ.addEventListener('change', syncBurger);
 		}
@@ -130,9 +133,7 @@
 			});
 		}
 
-		/* 抽屉手势：左缘 28px 内右滑打开、在抽屉上左滑关闭。
-		   不用 'ontouchstart' in window 做门禁 —— 桌面只是收不到 touch 事件、逻辑不会触发，
-		   留着还能用合成 TouchEvent 在桌面回归 */
+		/* vertical intent wins so the page can still scroll */
 		{
 			let sx = 0, sy = 0, tracking = false;
 			const EDGE = 28, THRESH = 56;
@@ -155,7 +156,7 @@
 				const t = ev.touches[0];
 				const dx = t.clientX - sx;
 				const dy = t.clientY - sy;
-				/* 竖向意图优先，避免和页面滚动打架 */
+				/* in "auto" the system theme change must apply immediately */
 				if (Math.abs(dy) > Math.abs(dx) + 18) {
 					tracking = false;
 					return;
@@ -188,7 +189,9 @@
 			});
 		}
 
-		/* 跟随系统时，系统主题变化要实时生效 */
+		/* hide the in-page title when it repeats the topbar breadcrumb, so one name never appears twice.
+		   the breadcrumb is two levels now (group / page, the group is filled by menu-nubesca.js into
+		   .lm-crumb-group), so only the h1 page name is compared, never the text of .lm-crumb. */
 		try {
 			window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
 				if (storedMode() === 'auto')
@@ -198,9 +201,10 @@
 
 		applyMode(storedMode());
 
-		/* 页内标题与顶栏面包屑重复时隐藏，避免同一个名字出现两遍。
-		   顶栏面包屑现在是「分组 / 页面」两级（分组由 menu-nubesca.js 填进 .lm-crumb-group），
-		   所以这里只比页面名那一截 h1，不能拿整个 .lm-crumb 的文本去比。 */
+		/* Nubesca · reskin of native selects
+   the popup of a native select is drawn by the browser and cannot be rounded, so a themed
+   component takes over the look inside the field while the native select stays in the DOM
+   and keeps carrying the value and the change events. */
 		function dedupeTitle() {
 			const crumb = document.querySelector('.lm-crumb h1') || document.querySelector('.lm-crumb');
 			const title = document.querySelector('#maincontent h2');
@@ -218,13 +222,12 @@
 	});
 })();
 
-/* Nubesca · 原生 select 换皮
-   浏览器内部绘制的 select 弹层无法圆角化，这里在字段内用同名组件替代外观，
-   原生 select 保留在 DOM 中，继续承载取值与 change 事件。 */
+/* the popup is attached to body: a card with backdrop-filter becomes the containing block of fixed children and clips them */
 (function () {
 	const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
 
-	/* 弹层挂在 body 上：卡片带 backdrop-filter，会变成 fixed 子元素的包含块并把它裁掉 */
+	/* LuCI animates the list with an inline max-height that overrides the cap in the stylesheet,
+	   so an over-tall list is squeezed back to the visible height and allowed to scroll */
 	let popSeq = 0;
 
 	function popOf(wrap) {
@@ -260,8 +263,8 @@
 	}
 
 
-	/* LuCI 展开列表时用行内 style 写 max-height 做动画，会盖掉样式表里的限高，
-	   这里把过高的列表压回可视高度并允许滚动 */
+	/* wheeling past the top or bottom scrolls the page, and that scroll closes the popup;
+		   eating the wheel at the boundaries keeps the popup open */
 	function clampList(ul) {
 		const cap = Math.min(320, Math.round(window.innerHeight * 0.62));
 		const cur = parseFloat(ul.style.maxHeight) || 0;
@@ -280,8 +283,9 @@
 			document.body.appendChild(pop);
 			wrap.dataset.lmPop = pop.id;
 
-			/* 滚到顶/底后继续滚滚轮会把整页带着滚，页面 scroll 又会收起弹层；
-			   在边界上把滚轮吃掉，弹层就不会自己缩回去 */
+			/* the popup of LuCI's own cbi-dropdown is absolutely positioned and sized by its content, so on
+		   narrow screens it drifts out of the button on the left or overflows on the right. On open it
+		   aligns to the button's left edge and is pushed left only when it would overflow. */
 			pop.addEventListener('wheel', function (ev) {
 				const atB = pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 1;
 				const atT = pop.scrollTop <= 0;
@@ -315,13 +319,15 @@
 		return pop;
 	}
 
-	/* LuCI 自带 cbi-dropdown 的弹层是绝对定位、宽度随内容，窄屏里会从按钮左侧错出去、
-	   或者宽出屏幕。展开后先贴齐按钮左缘，右边越界再整体往左推 */
+	/* the popup is positioned by left relative to the button; if the button is static, left resolves against the ancestor and the popup slides left */
 	function alignNative(ul) {
 		const btn = ul.parentNode;
 		if (!btn || !btn.classList || !btn.classList.contains('cbi-dropdown'))
 			return;
-		/* 弹层靠 left 相对按钮定位；按钮一旦是 static，left 会落到上层容器上，弹层整体左移 */
+		/* dropdowns that carry a description (RA service, DHCPv6 service, NDP proxy: an li with a
+		   .hide-close title plus description) would wrap into three or four lines at button width, so
+		   they get a wider minimum and read in one or two lines. Dropdowns without a description stay
+		   at button width. */
 		if (getComputedStyle(btn).position === 'static')
 			btn.style.position = 'relative';
 		ul.style.left = '0px';
@@ -329,10 +335,8 @@
 		const b = btn.getBoundingClientRect();
 		const vw = window.innerWidth;
 		const max = vw - 16;
-		/* 带说明文字的下拉（RA 服务 / DHCPv6 服务 / NDP 代理 这一类，li 里有 .hide-close 标题+说明）
-		   若只贴按钮宽度，说明会被挤成三四行甚至截断；给一个更宽的下限，说明一行到两行读完。
-		   没有说明文字的下拉仍贴按钮宽度，不动 */
-		/* 弹层宽度一律跟按钮同宽（用户明确否定过「带说明就放宽 340」的方案，别再加宽） */
+		/* the popup is always as wide as the button (widening described dropdowns to 340 was explicitly rejected, do not bring it back) */
+		/* leave LuCI's own cbi-dropdown and already wrapped fields alone */
 		ul.classList.remove('lm-dd-wide');
 		const want = Math.min(Math.round(b.width), max);
 		const rx = ul.getBoundingClientRect();
@@ -367,16 +371,16 @@
 			return;
 		if (sel.multiple || sel.size > 1)
 			return;
-		/* LuCI 自己的 cbi-dropdown、已包过壳的都不要二次处理 */
+		/* skip proxy selects that are hidden or zero-width */
 		if (sel.closest('.cbi-dropdown, .lm-select-wrap'))
 			return;
-		/* 被控件隐藏/宽度为 0 的代理 select 跳过 */
+		/* the wrapper follows the width the native select had (usually 210px in the stock theme) */
 		if (!sel.offsetParent || sel.getBoundingClientRect().width < 24)
 			return;
 
 		sel.dataset.lmSelect = '1';
 
-		/* 包壳宽度跟随原生 select 原本的宽度（默认主题里通常是 210px） */
+		/* scroll the selected item into view */
 		const origW = Math.round(sel.getBoundingClientRect().width);
 
 		const wrap = document.createElement('span');
@@ -407,7 +411,11 @@
 				wrap.setAttribute('data-open', '');
 				pop.hidden = false;
 				place(btn, pop);
-				/* 选中项滚到可见位置 */
+				/* the structural predicates are turned into class names once and stored, so CSS never needs :has().
+	   Safari (iPadOS / iOS) does not re-evaluate :has() after a rotation, so a layout driven by it stays
+	   on the stale result: tables card-ify wrongly and inline buttons get clipped by the card edge.
+	   The class names depend on the DOM structure only, not on the viewport, so a rotation needs no
+	   forced reflow at all. */
 				const cur = pop.querySelector('li[aria-selected]');
 				pop.scrollTop = 0;
 				if (cur)
@@ -419,15 +427,14 @@
 		sync(sel, wrap);
 	}
 
-	/* 结构判据一次性打成类名存下来，CSS 里不再用 :has()。
-	   Safari（iPadOS / iOS）旋转后不会重新求值 :has()，用它做布局判据会一直停在旧结果，
-	   表现就是表格卡片化错乱、行内按钮被卡片边缘裁掉。类名只跟 DOM 结构有关、与视口无关，
-	   所以旋转后不需要任何强制回流。 */
+	/* equivalent to the old :has(.tr > .td:nth-child(2)):not(:has(.tr > .td:nth-child(3))):
+				   some row has a second td and no row has a third one */
 	function markStructure() {
 		document.querySelectorAll('#maincontent, #modal_overlay').forEach(function (root) {
 			root.querySelectorAll('.table').forEach(function (t) {
-				/* 与原来的 :has(.tr > .td:nth-child(2)):not(:has(.tr > .td:nth-child(3))) 等价：
-				   有行带第 2 个 td，且没有任何行带第 3 个 td */
+				/* when the placeholder row (tr.placeholder) has a single cell, its colspan is raised to the
+				   number of header columns; otherwise that cell spans only the first column and "centred"
+				   means centred inside that column */
 				let two = false;
 				let three = false;
 				t.querySelectorAll('.tr').forEach(function (tr) {
@@ -440,8 +447,8 @@
 				t.classList.toggle('lm-kv', two && !three);
 				t.classList.toggle('lm-noalt', !t.querySelector('.cbi-rowstyle-1'));
 
-				/* 空表占位行（tr.placeholder）只有一格时，把 colspan 补到表头列数，
-				   否则真表格里那格只占第一列，「上下左右居中」就只在第一列里居中 */
+				/* the pager's empty state ("no packages") matches the empty table row: when both paging buttons
+				   are disabled it is an empty list, and a class lets CSS render the same italic grey text */
 				const head = t.querySelector('thead > tr') || t.querySelector('.tr.cbi-section-table-titles')
 					|| t.querySelector('.tr.lm-th');
 				const cols = head ? head.children.length : 0;
@@ -462,22 +469,27 @@
 				tr.classList.toggle('lm-th', th);
 				tr.classList.toggle('lm-hasta', !!tr.querySelector('textarea'));
 			});
-			/* 分页器的空态提示（「没有软件包」）与空表占位行保持同一种观感：
-			   前后翻页按钮都禁用时就是空态，打一个类让 CSS 把它也变成斜体灰字 */
+			/* sections holding a single status line (Vlmcsd running state): the same class-based predicate as
+				   above, because :has() is not re-evaluated after a rotation in Safari */
 			root.querySelectorAll('.pager').forEach(function (p) {
 				const prev = p.querySelector('.prev');
 				const next = p.querySelector('.next');
 				p.classList.toggle('lm-pager-empty', !!(prev && next && prev.disabled && next.disabled));
 			});
-			/* 只有一行状态文字的分区（如 Vlmcsd 运行状态）：改用类名判据，
-			   与上面同样的理由——:has() 在 Safari 旋转后不重算 */
+			/* when a description or paragraph follows the title card, the title does not close itself */
 			root.querySelectorAll('.cbi-section').forEach(function (s) {
 				const kids = Array.prototype.filter.call(s.children, function (c) {
 					return !/^(SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName);
 				});
 				s.classList.toggle('lm-solo', kids.length === 1 && kids[0].tagName === 'P');
 			});
-			/* 标题卡后面紧跟说明/段落时，标题不自己收口 */
+			/* tables are often filled asynchronously after the view loads (online hosts, leases, processes),
+		   and LuCI polling replaces the whole table: the frame in which the new nodes land has no lm-*
+		   classes yet, so waiting for the 260ms debounce would give one frame without and one with the
+		   classes — a flash every 5 seconds.
+		   markStructure only reads the structure and toggles classList (it never observes attributes, so
+		   it cannot feed itself), which is why it runs synchronously inside the observer callback and the
+		   classes are in place before the first frame is painted. */
 			root.querySelectorAll('h2').forEach(function (h) {
 				const n = h.nextElementSibling;
 				const hasDesc = !!n && (n.classList.contains('cbi-map-descr')
@@ -501,12 +513,9 @@
 		setTimeout(scan, 4000);
 		setTimeout(scan, 6000);
 
-		/* 表格常常是视图加载后再异步填充的（在线主机、租约、进程列表…），
-		   而且 LuCI 的 poll 是整表替换：新节点落到文档里的那一帧还没有 lm-* 类，
-		   如果等 260ms 防抖后再补，就会出现「没类的样式 → 有类的样式」两帧之差，
-		   5 秒一刷就是 5 秒闪一下。
-		   markStructure 只读结构、只 toggle classList（不观察 attributes，不会自激），
-		   所以直接在观察器回调里同步跑，类总在首帧绘制前就已就位。 */
+		/* dropdowns open asynchronously: the open attribute lands at an unpredictable moment and a timer
+		   after click misses it, so the attribute change is watched and the "wide popup" class and the
+		   fade state are applied the moment it opens */
 		let moTimer = null;
 		const moTarget = document.getElementById('maincontent');
 		if (moTarget && window.MutationObserver) {
@@ -517,8 +526,7 @@
 			}).observe(moTarget, { childList: true, subtree: true });
 		}
 
-		/* 下拉是异步展开的：open 属性落下来的时刻不固定，光靠 click 后的定时器会赶不上，
-		   直接盯 open 属性的变化，展开瞬间就把「宽弹层」类和渐隐状态按上去 */
+		/* seed the fade state when a cbi-dropdown opens (the list may be rebuilt asynchronously, so retry a few times) */
 		if (window.MutationObserver) {
 			new MutationObserver(function (muts) {
 				muts.forEach(function (m) {
@@ -536,7 +544,7 @@
 
 		document.addEventListener('click', function () {
 			closeAll();
-			/* cbi-dropdown 刚展开时初始化渐隐状态（列表可能是异步重建的，多试几次） */
+			/* do not close while the popup scrolls by itself */
 			[60, 200, 500, 900].forEach(function (d) {
 				setTimeout(function () {
 					document.querySelectorAll('.cbi-dropdown[open] > ul.dropdown').forEach(function (ul) {
@@ -547,27 +555,30 @@
 			});
 		});
 		window.addEventListener('scroll', function (ev) {
-			/* 弹层内部自己滚动时不要收起 */
+			/* handle the expanded list of LuCI's own cbi-dropdown the same way */
 			const t = ev.target;
 			if (t && t.nodeType === 1 && t.classList) {
 				if (t.classList.contains('lm-select-pop')) {
 					return;
 				}
-				/* LuCI 自己的 cbi-dropdown 展开列表同样处理 */
+				/* a rotation only affects media queries, and media queries are reliable during a rotation (the
+		   upstream Bootstrap theme relies on nothing else). Forced reflows used to patch :has(), which
+		   meant patching a broken selector, and they flickered. Layout predicates are lm-* classes now,
+		   so a rotation only needs the marking and one more scan. */
 				if (t.classList.contains('dropdown') && t.parentNode && t.parentNode.classList.contains('cbi-dropdown')) {
 					return;
 				}
 			}
 			closeAll();
 		}, true);
-		/* 旋转只影响媒体查询，媒体查询本身在旋转时是可靠的（上游 Bootstrap 主题就只靠它）。
-		   之前会用强制回流去补 :has()，那是在给错误的选择器打补丁，还会闪。
-		   现在布局判据都换成了 lm-* 类，旋转后只要重跑一次标记 + 扫描即可。 */
+		/* the desktop width must not keep the drawer state, otherwise the background stays scroll-locked after a resize back */
 		let resizeTimer = null;
 		const onViewportChange = function () {
 			closeAll();
 			closeRail();
-			/* 桌面档（≥1200）不该留着抽屉状态：否则缩放手势回桌面后背景被锁滚 */
+			/* icon rail: at ≥1200 html.lm-rail decides (the ‹/› button under the logo toggles it, state kept in
+		   localStorage). Only group icons remain; clicking one opens that group's own child card to the
+		   right of the icons, and clicking another icon, empty space or scrolling closes it. */
 			if (window.innerWidth >= 1200 && body.classList.contains('lm-nav-open'))
 				setDrawer(false);
 			clearTimeout(resizeTimer);
@@ -576,8 +587,7 @@
 		window.addEventListener('resize', onViewportChange);
 		window.addEventListener('orientationchange', onViewportChange);
 
-		/* 图标窄条侧栏：≥1200 时由 html.lm-rail 决定（logo 下的「‹/›」按钮切换，状态存 localStorage），
-		   侧栏只剩分组图标，点图标在图标右侧弹出该分组自己的子项卡片；点别的图标/空白/滚动即收起 */
+		/* the flyout of a group is aligned to its icon (--lm-rail-top is read by CSS) */
 		const RAIL_MQ = '(min-width: 1200px)';
 		const isRail = function () {
 			return document.documentElement.classList.contains('lm-rail') && window.matchMedia(RAIL_MQ).matches;
@@ -587,14 +597,14 @@
 				g.removeAttribute('data-rail-open');
 			});
 		};
-		/* 打开某个分组的右侧浮层：浮层顶边跟着图标位置走（--lm-rail-top 由 CSS 读取） */
+		/* close delay for hover flyouts: crossing from the icon to the flyout passes a few pixels of gap,
+		   and closing immediately makes the flyout chase the pointer, so it lingers briefly */
 		const openRailGroup = function (group, head) {
 			closeRail();
 			group.style.setProperty('--lm-rail-top', Math.round(head.getBoundingClientRect().top) + 'px');
 			group.setAttribute('data-rail-open', '');
 		};
-		/* hover 弹出的收起延时：从左侧图标横移到右侧浮层会经过几像素空隙，
-		   立即收起会让浮层「追不上鼠标」，所以留一小段宽限 */
+		/* in the rail, hovering a group icon opens the child flyout (touch has no hover and still uses click) */
 		let railHideTimer = null;
 		const cancelRailHide = function () {
 			clearTimeout(railHideTimer);
@@ -632,7 +642,9 @@
 			if (!el.closest('.lm-group[data-rail-open]'))
 				closeRail();
 		}, true);
-		/* 窄条里鼠标移到分组图标上即弹出子项浮层（触屏没有 hover，仍靠上面的 click） */
+		/* fallback: an asynchronously rendered select sometimes misses the scan (skipped while zero-width)
+		   and the user then gets the native browser list. The wrapper is built on pointer-down and the
+		   themed popup takes over at once, so the theme never looks broken. */
 		document.addEventListener('mouseover', function (ev) {
 			if (!isRail())
 				return;
@@ -672,9 +684,7 @@
 				closeAll();
 		});
 
-		/* 兜底：异步渲染的 select 有时没赶上 scan（当时宽度为 0 被跳过），
-		   用户按下去会直接弹浏览器原生列表。这里在按下瞬间补做包壳，
-		   并立刻用主题弹层替代，避免「偶尔没有主题样式」。 */
+		/* LuCI's dropdown swallows clicks with stopPropagation, so polling applies the "more content" fade state */
 		document.addEventListener('mousedown', function (ev) {
 			const t = ev.target;
 			if (!t || t.tagName !== 'SELECT' || t.dataset.lmSelect)
@@ -692,7 +702,10 @@
 				setTimeout(function () { btn.click(); }, 0);
 		}, true);
 
-		/* LuCI 的 dropdown 点击常被 stopPropagation，靠轮询把「还有内容」的渐隐状态挂上去 */
+		/* compatibility patch: on some firmware (ZWRT 25.12 / LuCI 26.351) LuCI's batched RPC never
+   returns, which blocks probeSystemFeatures() / probePreloadClasses() during boot and leaves every
+   page stuck on "Loading view…". request.post is therefore sent one call at a time (nobatch):
+   same semantics, only a few more requests. */
 		setInterval(function () {
 			document.querySelectorAll('.cbi-dropdown[open] > ul.dropdown').forEach(clampList);
 		}, 500);
@@ -725,10 +738,7 @@
 		boot();
 })();
 
-/* 兼容补丁：部分固件（如 ZWRT 25.12 / LuCI 26.351）上 LuCI 的批量 RPC（batching）
-   会一直不返回，把 boot 的 probeSystemFeatures() / probePreloadClasses() 挂住，
-   表现是所有页面停在「加载视图中…」而不渲染。这里把 request.post 统一改成
-   逐条发送（nobatch），语义等价、仅请求数略增。 */
+// fall back to the pre-rename key lumen-mode so the user's light/dark choice survives
 (function () {
 	function patch() {
 		if (!window.L || typeof L.require !== 'function')

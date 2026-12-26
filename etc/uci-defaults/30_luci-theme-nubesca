@@ -1,5 +1,5 @@
 #!/bin/sh
-# Nubesca 主题安装后：注册主题并切换为默认主题
+# After installing the Nubesca theme: register it and switch it to the default theme
 [ -f /www/luci-static/nubesca/css/nubesca.css ] || exit 0
 [ -f /etc/config/luci ] || exit 0
 
@@ -8,7 +8,7 @@ uci -q set luci.main.mediaurlbase='/luci-static/nubesca'
 uci -q set luci.themes.Nubesca='/luci-static/nubesca'
 uci -q commit luci
 
-# 背景配置：只补齐缺的节，不动已有值
+# Background config: only add missing sections, never touch existing values
 [ -f /etc/config/nubesca ] || {
 	mkdir -p /etc/nubesca
 	touch /etc/config/nubesca

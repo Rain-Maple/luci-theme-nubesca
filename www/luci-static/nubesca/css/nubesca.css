@@ -1,7 +1,13 @@
-/* ============================================================   Nubesca · 布局与组件皮肤   ------------------------------------------------------------   依赖：css/base.css（LuCI 结构，上游镜像）→ tokens.css（变量）   原则：只覆盖视觉与布局，不改 LuCI 的 DOM 契约   ============================================================ */
-/* ---------------- 1. 基础 ---------------- */
-/* 主题模式切换的那两帧：全站禁过渡，颜色直接落到新档，不做「旧色渐变过去」的拖影。
-   由 nubesca.js 的 applyMode() 加/摘 html.lm-mode-switching */
+/* ============================================================
+   Nubesca · layout and component skin
+   ------------------------------------------------------------
+   Depends on: css/base.css (LuCI structure, upstream mirror) → tokens.css (variables)
+   Rule: only visuals and layout are overridden, LuCI's DOM contract is not changed
+   ============================================================ */
+/* ---------------- 1. basics ---------------- */
+/* the two frames while the theme mode switches: transitions off site-wide so colours land on the
+   new mode instead of dragging the old colour along; nubesca.js applyMode() adds and removes
+   html.lm-mode-switching */
 html.lm-mode-switching *,
 html.lm-mode-switching *::before,
 html.lm-mode-switching *::after {
@@ -9,8 +15,9 @@ html.lm-mode-switching *::after {
 }
 html {
 	height: 100%;
-	/* 一直预留竖滚动条的位置：内容从短变长/刷新重排时，右侧不会突然少掉 15px 宽，
-	   表格就不会因为内容区变窄而整片重新折行——那正是「刷新时表格闪一下」的来源 */
+	/* always reserve the vertical scrollbar: when content grows or a refresh re-flows, the right side
+	   never loses 15px and tables do not re-wrap wholesale — that is exactly the "table flashes on
+	   refresh" effect */
 	scrollbar-gutter: stable;
 }
 body {
@@ -45,10 +52,13 @@ code,pre,kbd {
 ::selection {
 	background: var(--lm-ring);
 }
-/* 滚动条：全站唯一来源。槽 8px 透明，thumb 用透明描边收成 --lm-scrollbar-thumb-w 那么细的一条，
-   颜色取 --lm-scrollbar-*（由主色派生）。任何容器都不再各自隐藏滚动条、也不再拿上下渐隐遮罩冒充滚动提示。 */
-/* Chromium 一旦设了 scrollbar-width / -color（非 auto），::-webkit-scrollbar 那套会被整个忽略，
-   所以标准属性只给 Firefox 兜底（-moz-appearance 是 Firefox 专有，Chrome 判断为 false）。 */
+/* scrollbars: the single source site-wide. An 8px transparent track; the thumb is thinned to
+   --lm-scrollbar-thumb-w by a transparent border and coloured from the --lm-scrollbar-* tokens
+   (derived from the accent). No container hides its own scrollbar any more and none fakes one
+   with top/bottom fade masks. */
+/* once Chromium sees scrollbar-width / -color (other than auto) it ignores ::-webkit-scrollbar
+   entirely, so the standard properties only serve as a Firefox fallback (-moz-appearance is
+   Firefox-only and Chrome reports false). */
 @supports (-moz-appearance: none) {
 	* {
 		scrollbar-width: thin;
@@ -77,7 +87,7 @@ code,pre,kbd {
 	border-width: var(--lm-scrollbar-inset-hover);
 	background-color: var(--lm-scrollbar-thumb-active);
 }
-/* ---------------- 2. 骨架布局 ---------------- */
+/* ---------------- 2. page skeleton ---------------- */
 .lm-shell {
 	display: flex;
 	min-height: 100vh;
@@ -92,12 +102,13 @@ code,pre,kbd {
 	flex-direction: column;
 	width: var(--lm-sidebar-w);
 	
-	/* iOS Safari 的 100vh 含地址栏，底部「明暗切换/退出」按钮会被挤出屏幕，用 dvh 兜住 */
+	/* iOS Safari's 100vh includes the address bar and pushes the bottom light/dark and logout buttons
+   off screen, so dvh catches it */
 	height: 100dvh;
 	padding: 16px 12px 0;
 	background: var(--lm-sidebar);
 	border-right: 1px solid var(--lm-border);
-	/* B 档起改用实心面，不再做毛玻璃（原 backdrop-filter: blur(18px)） */
+	/* solid surfaces from this revision on, frosted glass is gone (was backdrop-filter: blur(18px)) */
 }
 	.lm-main {
 		display: flex;
@@ -105,7 +116,7 @@ code,pre,kbd {
 		flex-direction: column;
 		min-width: 0;
 	}
-	/* ---------------- 3. 侧边栏 ---------------- */
+	/* ---------------- 3. sidebar ---------------- */
 .lm-brand {
 		display: flex;
 		gap: 10px;
@@ -129,8 +140,8 @@ code,pre,kbd {
 		width: 30px;
 		height: 30px;
 	}
-	/* 品牌标上的圆点（侧栏 30px 标与登录卡 48px 标共用）：色值走 --lm-mark-dot，
-	   圆形自己带 stroke:none，别继承外层 svg 的描边 */
+	/* the dot in the brand mark (shared by the 30px sidebar mark and the 48px login mark): colour from
+	   --lm-mark-dot; the circle carries stroke:none and must not inherit the outer svg's stroke */
 	.lm-mark-dot {
 		fill: var(--lm-mark-dot);
 		stroke: none;
@@ -159,7 +170,8 @@ code,pre,kbd {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
-		/* 抽屉里菜单高过可视高度时要自己滚，不能把底部工具条顶出屏幕 */
+		/* the menu must scroll inside the drawer when it is taller than the viewport instead of pushing the
+   footer toolbar off screen */
 	min-height: 0;
 		gap: 2px;
 		overflow-x: hidden;
@@ -272,7 +284,7 @@ code,pre,kbd {
 	.lm-list a:hover,.lm-list a:focus,.lm-sub a:hover,.lm-sub a:focus,.lm-group-head:hover {
 		text-decoration: none;
 	}
-	/* 兜底：侧边栏内任何链接/分组标题都不出现下划线（cascade 里 a:hover 带 underline） */
+	/* safety net: no link or group title in the sidebar gets an underline (cascade's a:hover adds one) */
 .lm-side a,.lm-side a:hover,.lm-side a:focus,.lm-side a:active,.lm-side a.is-active,.lm-side .lm-group-head,.lm-side .lm-group-head:hover,.lm-side .lm-group-head:focus {
 		text-decoration: none !important;
 		text-decoration-line: none !important;
@@ -303,7 +315,7 @@ code,pre,kbd {
 	.lm-side-foot {
 		display: flex;
 		box-sizing: border-box;
-		/* 固定不被菜单挤压：菜单再长也只让 .lm-nav 自己滚 */
+		/* never squeezed by the menu: however long it grows, only .lm-nav scrolls */
 	flex: 0 0 auto;
 		gap: 8px;
 		align-items: center;
@@ -312,7 +324,7 @@ code,pre,kbd {
 		padding-top: 10px;
 		border-top: 1px solid var(--lm-border);
 	}
-	/* 浅色 / 自动 / 深色 三段开关（滑块跟随选中项） */
+	/* light / auto / dark three-way switch (the thumb follows the selection) */
 .lm-modeswitch {
 		position: relative;
 		display: inline-flex;
@@ -357,7 +369,8 @@ code,pre,kbd {
 		cursor: pointer;
 		transition: color 0.16s ease;
 	}
-	/* 底部工具条随侧栏字号一起放大一档：父项 16px / 图标 21px 之后，26px 档位与 32px 方块显得偏小 */
+	/* the footer toolbar scales up with the sidebar font: after 16px parent items and 21px icons, the
+   26px tier and the 32px squares look small */
 	.lm-side-foot .lm-mode-opt {
 		width: 28px;
 		height: 28px;
@@ -376,7 +389,8 @@ code,pre,kbd {
 		width: 34px;
 		height: 34px;
 	}
-	/* 方块不再放大，只把里面的图标抬到与侧栏 18px 图标同一视觉重量（模板里是 svg 的 width/height 属性，属性优先级最低，CSS 直接覆盖） */
+	/* the squares keep their size, only the glyph inside is lifted to the visual weight of the 18px
+   sidebar icons (the template sets width/height as attributes, which lose to CSS) */
 	.lm-side-foot .lm-icon-btn > svg {
 		width: 18px;
 		height: 18px;
@@ -386,8 +400,9 @@ code,pre,kbd {
 		height: 16px;
 	}
 	.lm-modeswitch[data-active] .lm-mode-opt[data-mode]:hover {
-		/* 与侧栏底部的折叠按钮、退出按钮同一套悬停效果：主色描边 + 主色浅底 + 主色字。
-		   档位自身 border:0，用 inset 描边补出那圈主色边，视觉上与两个方块按钮对齐。 */
+		/* same hover as the collapse and logout buttons at the bottom of the sidebar: accent border, tinted
+	   accent background, accent text. The tier has border:0 itself, so an inset border draws that accent
+	   ring and visually aligns with the two square buttons. */
 		box-shadow: inset 0 0 0 1px var(--lm-primary);
 		background: var(--lm-primary-soft);
 		color: var(--lm-primary-strong);
@@ -416,7 +431,7 @@ code,pre,kbd {
 		background: var(--lm-primary-soft);
 		color: var(--lm-primary-strong);
 	}
-	/* ---------------- 4. 顶栏 ---------------- */
+	/* ---------------- 4. topbar ---------------- */
 body .lm-top {
 		position: sticky;
 		top: 0;
@@ -435,11 +450,13 @@ body .lm-top {
 		backdrop-filter: none;
 		-webkit-backdrop-filter: none;
 	}
-	/* 顶栏左侧固定「汉堡 + 路径」：汉堡在 ≤1199 开抽屉、≥1200 收起/展开侧栏，位置与移动端一致 */
+	/* the topbar keeps "burger + path" on the left: the burger opens the drawer at ≤1199 and collapses
+   the sidebar at ≥1200, in the same spot as on mobile */
 body .lm-top .lm-top-actions {
 		margin-left: auto;
 	}
-	/* 去掉 Nubesca 自己在内容区上方加的那条「模块级」标签导航条；   页面二级导航（系统日志 / 内核日志 等）由 nubesca.js 单独渲染，这里保留容器 */
+	/* remove the module-level tab bar Nubesca adds above the content; the page's second-level navigation
+   (system log, kernel log) is rendered by nubesca.js and keeps its container */
 #nubesca-tabs:empty {
 		display: none !important;
 	}
@@ -447,7 +464,7 @@ body .lm-top .lm-top-actions {
 		color: inherit;
 		text-shadow: none;
 	}
-	/* 汉堡按钮各档都在（≥1200 由它折叠侧栏），不再按断点隐藏 */
+	/* the burger exists at every width (it collapses the sidebar at ≥1200) and is no longer hidden per breakpoint */
 	.lm-burger {
 		display: inline-flex;
 	}
@@ -458,8 +475,9 @@ body .lm-top .lm-top-actions {
 		gap: 7px;
 		min-width: 0;
 	}
-	/* 路径提示（分组 / 模块，如「网络 / 防火墙」）：由 menu-nubesca.js 按菜单树填；
-	   段落之间用一枚弱化斜杠分隔，最后一段（当前模块）加重到标题色 */
+	/* path hint (group / module, e.g. "Network / Firewall") filled by menu-nubesca.js from the menu tree;
+	   segments are separated by a muted slash and the last one (the current module) is raised to the
+	   heading colour */
 	.lm-crumb-group {
 		display: flex;
 		flex: 0 1 auto;
@@ -523,7 +541,7 @@ body .lm-top .lm-top-actions {
 		font-weight: 700;
 		letter-spacing: 0.04em;
 	}
-	/* ---------------- 5. 内容区 ---------------- */
+	/* ---------------- 5. content area ---------------- */
 #maincontent.lm-body {
 		flex: 1;
 		box-sizing: border-box;
@@ -533,11 +551,11 @@ body .lm-top .lm-top-actions {
 		padding: 26px 24px 0;
 		overflow-x: auto;
 	}
-	/* 没有底部操作条的页面自行留出底部呼吸位 */
+	/* pages without a bottom action bar leave their own breathing room at the bottom */
 #maincontent.lm-body:not(:has(.cbi-page-actions)) {
 		padding-bottom: 40px;
 	}
-	/* 页面标题 */
+	/* page title */
 :is(#maincontent, #modal_overlay) > h2,:is(#maincontent, #modal_overlay) .cbi-map > h2 {
 		margin: 0 0 18px;
 		color: var(--lm-text);
@@ -546,11 +564,13 @@ body .lm-top .lm-top-actions {
 		letter-spacing: -0.015em;
 		line-height: 1.3;
 	}
-	/* 与顶栏面包屑重名的页内标题：不再隐藏，作为「页面标题 + 描述」卡片的标题使用 */
+	/* an in-page title that repeats the topbar breadcrumb is no longer hidden: it becomes the title of the
+   "title + description" card */
 :is(#maincontent, #modal_overlay) h2.lm-title-dup {
 		display: block;
 	}
-	/* 页面标题 + 描述合成一张卡片：不依赖 JS 打标记，任何位置的 h2 都直接成卡，   避免视图异步渲染时先出现裸标题、随后才变卡片 */
+	/* title and description merge into one card without a JS marker: an h2 anywhere becomes a card, so an
+   asynchronously rendered view never shows a bare title before it turns into a card */
 :is(#maincontent, #modal_overlay) h2,:is(#maincontent, #modal_overlay) .cbi-map > h2 {
 		margin: 0;
 		padding: 18px 20px 0;
@@ -574,14 +594,16 @@ body .lm-top .lm-top-actions {
 		color: var(--lm-faint);
 		font-size: 12.5px;
 	}
-	/* 没有描述的页面：标题卡片自己收口（.cbi-section-descr 也是描述，必须一并排除）   判据由 JS 打 .lm-nodescr，不用 :has()——Safari 旋转后不会重算 :has()，集合会一直停在旧结果 */
+	/* pages without a description: the title card closes itself (.cbi-section-descr counts as a description
+   and must be excluded too). The predicate is the .lm-nodescr class from JS, not :has() — Safari does not
+   re-evaluate :has() after a rotation and the set stays stale */
 :is(#maincontent, #modal_overlay) h2.lm-nodescr {
 		margin-bottom: 18px !important;
 		padding-bottom: 18px;
 		border-bottom: 1px solid var(--lm-border);
 		border-radius: var(--lm-radius-xl);
 	}
-	/* 概览类两列信息表：第一列当标签处理 */
+	/* overview two-column info tables: the first column is treated as a label */
 :is(#maincontent, #modal_overlay) .table .tr > .td:first-child[width],:is(#maincontent, #modal_overlay) .table .tr > .th:first-child[width] {
 		color: var(--lm-muted);
 		font-weight: 500;
@@ -614,7 +636,7 @@ body .lm-top .lm-top-actions {
 	body .lm-foot ul {
 		margin: 0;
 	}
-	/* 页面级提示（无 root 密码 / initramfs / noscript） */
+	/* page-level notices (no root password / initramfs / noscript) */
 .lm-notice {
 		display: flex;
 		gap: 12px;
@@ -646,7 +668,7 @@ body .lm-top .lm-top-actions {
 		margin-left: auto;
 		white-space: nowrap;
 	}
-	/* ---------------- 6. 卡片与 CBI 表单 ---------------- */
+	/* ---------------- 6. cards and CBI forms ---------------- */
 :is(#maincontent, #modal_overlay) .cbi-map,:is(#maincontent, #modal_overlay) .cbi-map-descr,:is(#maincontent, #modal_overlay) .cbi-section-descr {
 		background: transparent;
 	}
@@ -663,7 +685,9 @@ body .lm-top .lm-top-actions {
 		border-radius: var(--lm-radius-xl);
 		background: var(--lm-surface);
 		box-shadow: var(--lm-shadow);
-		/* B 档起卡片实心，不再做毛玻璃（原 backdrop-filter: blur(20px) saturate(1.2)）；	   顺带好处：卡片不再是层叠上下文，卡内下拉层不必再单独打 backdrop-filter:none 补丁 */
+		/* cards are solid from this revision, frosted glass is gone (was backdrop-filter: blur(20px)
+	   saturate(1.2)); a side benefit: cards are no longer stacking contexts, so dropdowns inside them no
+	   longer need their own backdrop-filter:none patch */
 }
 		:is(#maincontent, #modal_overlay) .cbi-section-node {
 			padding: 0;
@@ -714,12 +738,14 @@ body .lm-top .lm-top-actions {
 			min-width: 0;
 			margin-left: 0;
 		}
-		/* 控件组的外层容器撑满字段宽度，密码框这类整条控件才不会缩成一小截；
-		   但动态列表本身也带 .control-group 子元素，绝不能被这条拉满（否则空列表又变超宽空框） */
+		/* the control group wrapper fills the field width so a password field does not shrink to a stub; but a
+	   dynamic list also contains .control-group children, which must never be stretched to full width (an
+	   empty list would become an over-wide blank box) */
 :is(#maincontent, #modal_overlay) .cbi-value-field > div:has(> .control-group):not(.cbi-dynlist) {
 			width: 100%;
 		}
-		/* 表单行里的内联控件组（如日志页「排除 + 类型 + 排除 + 级别」）：成组换行，标签不落单 */
+		/* inline control groups inside a form row (log page: exclude + type + exclude + level) wrap as a group
+   so their labels never end up alone */
 :is(#maincontent, #modal_overlay) .cbi-value-field:has(.control-group) {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr);
@@ -734,18 +760,21 @@ body .lm-top .lm-top-actions {
 			align-items: center;
 			white-space: nowrap;
 		}
-		/* 控件组里的输入框与按钮：各自完整圆角、间距 8px，不再被 cascade 拼成「输入框延长块」 */
-		/* 控件组里的按钮：只统一尺寸与圆角，颜色仍按按钮语义（绿/蓝/中性）走各自规则 */
+		/* inputs and buttons inside a control group: each keeps its own full radius with an 8px gap, no longer
+   merged by cascade into one "extended input" */
+		/* buttons inside a control group: only size and radius are unified, colours still follow the button
+   semantics (green / blue / neutral) in their own rules */
 :is(#maincontent, #modal_overlay) .control-group > .btn,:is(#maincontent, #modal_overlay) .control-group > .cbi-button {
 			height: 36px;
 			margin-left: 0 !important;
 			border-radius: var(--lm-radius-btn) !important;
 		}
-		/* 行内只读框后的 <br> 只影响表单行；接口表格单元格里的 <br> 是正文换行，必须保留 */
+		/* a <br> after an inline read-only box only affects form rows; inside an interface table cell a <br> is
+   a line break in the text and must stay */
 :is(#maincontent, #modal_overlay) div.cbi-value-field > br {
 			display: none;
 		}
-		/* 本地时间这类「只读框 + 同步按钮」保持 LuCI 默认的上下两段结构 */
+		/* "read-only box + sync button" pairs such as local time keep LuCI's default stacked layout */
 :is(#maincontent, #modal_overlay) div.cbi-value-field {
 			flex-wrap: wrap;
 		}
@@ -759,13 +788,13 @@ body .lm-top .lm-top-actions {
 			margin-left: 0 !important;
 			border-radius: var(--lm-radius-btn) !important;
 		}
-		/* 分页器上又宽又扁的「«」「»」按钮收成小方块 */
+		/* the wide flat « and » pager buttons become small squares */
 :is(#maincontent, #modal_overlay) .pager.center .btn,:is(#maincontent, #modal_overlay) .pager.center .cbi-button {
 			flex: 0 0 auto;
 			min-width: 44px;
 			padding: 0 10px;
 		}
-		/* 密码框：整条是一个描边容器，右侧「∗」是独立方按钮 */
+		/* password field: the whole strip is one outlined container and the ∗ on the right is a separate square button */
 :is(#maincontent, #modal_overlay) .control-group:has(> .cbi-input-password) {
 			display: inline-flex;
 			gap: 0;
@@ -814,7 +843,8 @@ body .lm-top .lm-top-actions {
 			background-color: var(--lm-hover) !important;
 			color: var(--lm-text);
 		}
-		/* 「输入框 + +/−」：和密码框同款，合成一条描边的整体，右侧是带分隔线的小方按钮 */
+		/* "input + +/−": same treatment as the password field, one outlined whole with a divided square button
+   on the right */
 :is(#maincontent, #modal_overlay) .control-group:has(> .cbi-button-add),:is(#maincontent, #modal_overlay) .control-group:has(> .cbi-button-remove) {
 			display: inline-flex;
 			flex-wrap: nowrap;
@@ -867,8 +897,10 @@ body .lm-top .lm-top-actions {
 			background-color: var(--lm-hover) !important;
 			color: var(--lm-text);
 		}
-		/* 动态列表里的「输入框 + +/−」不要被 flex 列容器拉宽，保持合体控件自身宽度 */
-		/* 只有隐藏字段的分节（例如 cpufreq 的 global 空分节）不渲染，避免出现空白圆角块 */
+		/* "input + +/−" inside a dynamic list must not be stretched by the flex column; it keeps the width of the
+   grouped control itself */
+		/* sections with only hidden fields (e.g. cpufreq's empty global section) are not rendered, so no blank
+   rounded block appears */
 :is(#maincontent, #modal_overlay) .cbi-section:has(> .cbi-section-node > .cbi-value[data-widget="CBI.HiddenValue"]:only-child) {
 			display: none;
 		}
@@ -890,7 +922,7 @@ body .lm-top .lm-top-actions {
 			color: var(--bs-danger-text-emphasis);
 			font-size: 12px;
 		}
-		/* 输入控件 */
+		/* input controls */
 :is(#maincontent, #modal_overlay) input:not([type]),:is(#maincontent, #modal_overlay) input[type="text"],:is(#maincontent, #modal_overlay) input.cbi-input-text,:is(#maincontent, #modal_overlay) input[type="password"],:is(#maincontent, #modal_overlay) input[type="number"],:is(#maincontent, #modal_overlay) input[type="search"],:is(#maincontent, #modal_overlay) input[type="email"],:is(#maincontent, #modal_overlay) input[type="url"],:is(#maincontent, #modal_overlay) input[type="tel"],:is(#maincontent, #modal_overlay) textarea,:is(#maincontent, #modal_overlay) select,:is(#maincontent, #modal_overlay) .cbi-select,:is(#maincontent, #modal_overlay) .cbi-dropdown:not(.btn):not(.cbi-button) {
 			display: inline-block;
 			height: 36px;
@@ -909,7 +941,8 @@ body .lm-top .lm-top-actions {
 		:is(#maincontent, #modal_overlay) textarea {
 			height: auto;
 			min-height: 84px;
-			/* 上下原先是 9px、左右 11px，多行框里字会明显贴着上下边；四边统一 12px */
+			/* vertical padding was 9px against 11px horizontally, which pressed text against the top and bottom of
+   multi-line boxes; 12px on all four sides now */
 			padding: 12px;
 			line-height: 1.55;
 			resize: vertical;
@@ -925,12 +958,12 @@ body .lm-top .lm-top-actions {
 		:is(#maincontent, #modal_overlay) input::placeholder,:is(#maincontent, #modal_overlay) textarea::placeholder {
 			color: var(--lm-faint);
 		}
-		/* 输入框 / 下拉宽度一律沿用 LuCI 默认（input、select 均 210px），只让多行文本框铺满字段 */
+		/* input and select widths keep LuCI's defaults (210px for both); only textareas fill the field */
 :is(#maincontent, #modal_overlay) .cbi-value-field > textarea {
 	width: 210px;
 	max-width: 100%;
 		}
-		/* 原生 select：去掉系统默认箭头，换成主题统一的细描边雪佛龙 */
+		/* native select: drop the system arrow for the theme's thin chevron */
 :is(#maincontent, #modal_overlay) select {
 			-webkit-appearance: none;
 			appearance: none;
@@ -940,7 +973,8 @@ body .lm-top .lm-top-actions {
 			background-position: right 12px center;
 			background-size: 12px 12px;
 		}
-		/* 原生 <select> 的弹出列表是浏览器内部绘制的，CSS 无法圆角化；   由 nubesca.js 在字段内把它换成同名下拉组件，原生 select 继续承载取值与 change 事件 */
+		/* the popup list of a native <select> is drawn by the browser and cannot be rounded; nubesca.js swaps in a
+   themed component inside the field while the native select keeps the value and the change events */
 :is(#maincontent, #modal_overlay) .lm-select-wrap {
 			position: relative;
 			display: inline-block;
@@ -1015,8 +1049,9 @@ body .lm-top .lm-top-actions {
 			color: var(--lm-primary-strong);
 			font-weight: 600;
 		}
-		/* 复选 / 单选 */
-/* cascade 用 ::before 画方框+对勾，本主题改用轨道+圆点（::after），必须把 ::before 彻底清掉 */
+		/* checkboxes / radios */
+/* cascade draws the box and tick with ::before, this theme uses a track and dot (::after), so ::before
+   must be cleared completely */
 :is(#maincontent, #modal_overlay) input[type="checkbox"]::before,:is(#maincontent, #modal_overlay) input[type="radio"]::before,:is(#maincontent, #modal_overlay) input[type="checkbox"]:checked::before,:is(#maincontent, #modal_overlay) input[type="radio"]:checked::before {
 			display: none !important;
 			width: 0 !important;
@@ -1072,7 +1107,7 @@ body .lm-top .lm-top-actions {
 			background-color: #fff;
 			transform: translateX(16px);
 		}
-		/* 单选按钮保持圆形点选，不做开关 */
+		/* radios stay round dots, they are not turned into switches */
 :is(#maincontent, #modal_overlay) input[type="radio"] {
 			position: relative;
 			width: 16px;
@@ -1101,7 +1136,7 @@ body .lm-top .lm-top-actions {
 			background: #fff;
 			content: "";
 		}
-		/* ---------------- 7. 按钮 ---------------- */
+		/* ---------------- 7. buttons ---------------- */
 body .btn,body .cbi-button {
 			display: inline-flex;
 			gap: 6px;
@@ -1147,7 +1182,10 @@ body .btn,body .cbi-button {
 			background: linear-gradient(180deg, var(--primary-color-medium), var(--primary-color-medium));
 			color: var(--on-primary-color);
 		}
-		/* 行内 / 表格行操作按钮：浅底同色系描边胶囊，按语义上色，不再整排实心紫块   注意：这类按钮的 class 是 `btn cbi-button-action`，没有 cbi-button 这个类，   选择器只能写 .cbi-button-action，否则永远匹配不到 */
+		/* inline and table-row action buttons: a tinted pill with a matching border, coloured by semantics
+	   instead of a row of solid purple blocks.
+	   Note: these buttons are `btn cbi-button-action`, there is no cbi-button class, so the selector must be
+	   .cbi-button-action or it never matches */
 :is(#maincontent, #modal_overlay) .cbi-button-action,:is(#maincontent, #modal_overlay) .cbi-button-reload {
 			border: 1px solid var(--bs-primary-border-subtle);
 			background-color: var(--bs-primary-bg-subtle);
@@ -1174,7 +1212,7 @@ body .btn,body .cbi-button {
 			background-image: none;
 			color: var(--bs-success-text-emphasis);
 		}
-		/* 破坏性操作同样用浅红底，和上面三种浅底按钮成一套 */
+		/* destructive actions use the same tinted red and complete the set of tinted buttons above */
 :is(#maincontent, #modal_overlay) .cbi-button-negative,:is(#maincontent, #modal_overlay) .cbi-button-remove {
 			border-color: var(--bs-danger-border-subtle);
 			background-color: var(--bs-danger-bg-subtle);
@@ -1182,11 +1220,12 @@ body .btn,body .cbi-button {
 			box-shadow: none;
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* 状态类按钮（已启用/已停用）多半是 disabled，保持可读、不要整块发灰 */
+		/* state buttons (enabled / disabled) are mostly disabled: keep them readable instead of flat grey */
 :is(#maincontent, #modal_overlay) .cbi-button-positive[disabled],:is(#maincontent, #modal_overlay) .cbi-button-action[disabled] {
 			opacity: 0.92;
 		}
-		/* 表格行里的操作按钮：统一圆角矩形（和标签、表单按钮同一半径），几颗并排也不挤 */
+		/* action buttons in table rows: one rounded rectangle (same radius as tabs and form buttons) so several
+   side by side do not crowd */
 :is(#maincontent, #modal_overlay) :is(td, .td).cbi-section-actions :is(.btn, .cbi-button) {
 			padding-right: 10px;
 			padding-left: 10px;
@@ -1219,8 +1258,9 @@ body .btn,body .cbi-button {
 			cursor: not-allowed;
 			opacity: var(--disabled-opacity);
 		}
-		/* ---------- 操作按钮语义配色（覆盖 cascade 的 background:none） ---------- */
-/* 保存：实心成功色（cascade 里 `.cbi-page-actions .cbi-button-apply + .cbi-button-save`   会把紧跟在“保存并应用”后面的保存改成描边样式，这里提高优先级改回实心） */
+		/* ---------- semantic colours for action buttons (overrides cascade's background:none) ---------- */
+/* save: solid success colour (cascade's `.cbi-page-actions .cbi-button-apply + .cbi-button-save` turns the
+	   save button after Save & Apply into an outline; higher specificity restores the solid fill here) */
 :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-save,body .cbi-button.cbi-button-save {
 			border-color: var(--lm-success-solid);
 			background: var(--lm-success-solid);
@@ -1234,12 +1274,14 @@ body .btn,body .cbi-button {
 			color: #fff;
 			filter: brightness(0.94);
 		}
-		/* 表单行内的辅助按钮不再中性化：action / reload / apply 一律走动作蓝组，与上游一致（2026-12-25 审计） */
+		/* helper buttons inside form rows are no longer neutral: action / reload / apply all join the blue action
+   group, matching upstream (audited 2026-12-25) */
 
-		/* 定稿口径（2026-12-25 晚）：全站只有「选中页签」和「保存并应用」是实心底，
-		   带 `important` 的 action / negative 也回描边族（蓝字蓝框 / 红字红框），
-		   hover 只改底色与描边，字色不动。
-		   例：备份与更新页的「生成备份 / 上传备份 / 刷写固件」是 action.important，「执行重置」是 negative.important。 */
+		/* settled rule (2026-12-25): only the selected tab and Save & Apply use a solid fill; actions and negatives
+	   carrying `important` return to the outline family (blue text and border / red text and border) and hover
+	   only changes background and border, never the text colour.
+	   Example: "generate backup / upload backup / flash firmware" on the backup page are action.important and
+	   "perform reset" is negative.important. */
 body :is(#maincontent, #modal_overlay) .cbi-button.cbi-button-action.important {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -1262,8 +1304,8 @@ body :is(#maincontent, #modal_overlay) .cbi-button.cbi-button-action.important {
 			border-color: var(--bs-danger);
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* 编辑：行内的主操作，保留实心主色 */
-		/* 重置：中性按钮，hover 才提示危险 */
+		/* edit: the primary action in a row, stays solid accent */
+		/* reset: a neutral button, danger only hinted on hover */
 body .cbi-button.cbi-button-reset {
 			border-color: var(--lm-border-strong);
 			background: var(--lm-surface);
@@ -1275,12 +1317,12 @@ body .cbi-button.cbi-button-reset {
 			background: var(--bs-danger-bg-subtle);
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* 页面底部操作条：独立成块、sticky 贴底。几何原先分散在四处（基础块 padding 12/24、
-		   ≤某档媒体查询里的 margin 16/0/0 + padding 12/14、末尾 `#maincontent` 那条 12/20、
-		   以及一条单独的 gap:12、一条单独的 text-align），这里按**实际生效值**收成两块：
-		   通用块（定位/排布）+ `#maincontent` 专属块（宽度/间距/描边/阴影，弹窗里的操作条
-		   另由 `body #modal_overlay .modal .cbi-page-actions` 接管，不能被这块波及）。
-		   媒体查询里那组数值从来没赢过（同权重的 `#maincontent` 那条更靠后），一并删掉。 */
+		/* bottom action bar: its own block, sticky to the bottom. The geometry used to be spread over four places
+	   (base block padding 12/24, a media query with margin 16/0/0 and padding 12/14, the `#maincontent` rule at
+	   12/20, plus a lone gap:12 and a lone text-align). It is two blocks holding the values that actually
+	   applied: the generic one (positioning/layout) and the `#maincontent` one (width/gap/border/shadow). Bars
+	   inside modals are handled by `body #modal_overlay .modal .cbi-page-actions` and must not be affected.
+	   The media-query values never won and are deleted. */
 :is(#maincontent, #modal_overlay) .cbi-page-actions {
 			position: sticky;
 			bottom: 0;
@@ -1302,7 +1344,8 @@ body .cbi-button.cbi-button-reset {
 			border-radius: var(--lm-radius);
 			box-shadow: 0 12px 28px -22px rgba(16, 32, 64, 0.28);
 		}
-		/* 与上方卡片的距离固定 18px：包裹层建独立 BFC（避免 18px 塌陷到容器外），   并把上方卡片链上的尾巴底边距清零，防止出现「18 + 卡片自带 18」这种不一致 */
+		/* a fixed 18px gap to the card above: the wrapper establishes its own BFC (so the 18px does not collapse out
+   of it) and the trailing bottom margin on the card chain is zeroed, so it is never "18 + the card's own 18" */
 :is(#maincontent, #modal_overlay) *:has(> .cbi-page-actions) {
 			display: flow-root;
 		}
@@ -1312,14 +1355,14 @@ body .cbi-button.cbi-button-reset {
 		:is(#maincontent, #modal_overlay) .cbi-map:has(~ * > .cbi-page-actions) > *:last-child,:is(#maincontent, #modal_overlay) .cbi-map:has(~ * > .cbi-page-actions) > *:last-child > *:last-child,:is(#maincontent, #modal_overlay) .cbi-map:has(~ * > .cbi-page-actions) > *:last-child > *:last-child > *:last-child,:is(#maincontent, #modal_overlay) .cbi-map:has(~ * > .cbi-page-actions) > *:last-child > *:last-child > *:last-child > *:last-child {
 			margin-bottom: 0 !important;
 		}
-		/* 应用 / 保存 / 重置 并排贴右 */
+		/* apply / save / reset side by side, flush right */
 :is(#maincontent, #modal_overlay) .cbi-page-actions > * {
 			margin-left: 0;
 		}
 		:is(#maincontent, #modal_overlay) .cbi-page-actions > .cbi-button-apply,:is(#maincontent, #modal_overlay) .cbi-page-actions > .cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-actions > .cbi-button-reset {
 			margin-left: 0;
 		}
-		/* ---------------- 8. 表格 ---------------- */
+		/* ---------------- 8. tables ---------------- */
 :is(#maincontent, #modal_overlay) .table {
 			display: table;
 			position: relative;
@@ -1334,12 +1377,14 @@ body .cbi-button.cbi-button-reset {
 			font-size: 13px;
 			overflow: hidden;
 		}
-		/* 表格骨架：上游 cascade 的 .tr/.th/.td 结构声明已从镜像摘除（批次 6），   按上游同权重补回，桌面仍是真表格盒而不是塌成块级 */
+		/* table skeleton: the .tr/.th/.td structure declarations were removed from the mirror and are restored at
+	   upstream specificity, so desktop stays a real table box instead of collapsing into block boxes */
 :is(#maincontent, #modal_overlay) .table .tr {
 			display: table-row;
 		}
-		/* 表格四角交给 overflow:hidden 裁切，行/单元格不再单独补圆角，   避免鼠标悬停时角落出现一块圆角残影、以及末行圆角与卡片圆角对不齐 */
-/* 分节标题内的小按钮（显示 / 隐藏） */
+		/* the corners are clipped by overflow:hidden; rows and cells no longer add their own radius, which avoids a
+   rounded ghost in the corner on hover and a mismatch with the card radius on the last row */
+/* small buttons inside section headers (show / hide) */
 :is(#maincontent, #modal_overlay) h3 .btn,:is(#maincontent, #modal_overlay) h3 .cbi-button,:is(#maincontent, #modal_overlay) legend .btn,:is(#maincontent, #modal_overlay) legend .cbi-button {
 			height: 24px;
 			padding: 0 9px;
@@ -1373,7 +1418,7 @@ body .cbi-button.cbi-button-reset {
 			text-align: left;
 			vertical-align: middle;
 		}
-		/* 首行（表头）不再画顶线，否则会和表格外框叠成两条 */
+		/* the first row (header) draws no top line, otherwise it doubles with the table frame */
 :is(#maincontent, #modal_overlay) .table .tr:first-child > .th,:is(#maincontent, #modal_overlay) .table .tr:first-child > .td {
 			border-top: 0;
 		}
@@ -1382,11 +1427,11 @@ body .cbi-button.cbi-button-reset {
 			font-weight: 700;
 			vertical-align: top;
 		}
-		/* 说明行（cbi-section-table-descr）里的表头不该跟列标题一样加粗 */
+		/* headers inside a description row (cbi-section-table-descr) must not be bold like column titles */
 :is(#maincontent, #modal_overlay) .cbi-section-table .tr.cbi-section-table-descr .th {
 			font-weight: 400;
 		}
-		/* 表头带一层浅底，表体按 LuCI 自带的 cbi-rowstyle-1/2 隔行变色 */
+		/* the header gets a light background, the body keeps LuCI's cbi-rowstyle-1/2 zebra */
 :is(#maincontent, #modal_overlay) .table .tr.table-titles > .th,:is(#maincontent, #modal_overlay) .table .tr.cbi-section-table-titles > .th {
 			background: var(--lm-surface-2);
 		}
@@ -1410,7 +1455,7 @@ body .cbi-button.cbi-button-reset {
 			width: 100%;
 			max-width: none;
 		}
-		/* 日志输出框：等宽字体 + 更舒展的行距 */
+		/* log output box: monospace with roomier line height */
 :is(#maincontent, #modal_overlay) textarea#syslog,:is(#maincontent, #modal_overlay) textarea.cbi-input-textarea {
 			padding: 12px;
 			border-radius: var(--lm-radius-sm);
@@ -1421,7 +1466,7 @@ body .cbi-button.cbi-button-reset {
 			line-height: 1.65;
 			resize: vertical;
 		}
-		/* 日志页筛选行：内联控件统一间距，下拉收窄避免标签落单 */
+		/* log page filter rows: even spacing between inline controls, narrower dropdowns so labels never stand alone */
 :is(#maincontent, #modal_overlay) .cbi-section > div:has(> label[for^="invertLog"]) {
 			display: flex;
 			flex-wrap: wrap;
@@ -1439,13 +1484,15 @@ body .cbi-button.cbi-button-reset {
 		:is(#maincontent, #modal_overlay) .cbi-section > div:has(> label[for^="invertLog"]) input:not([type="checkbox"]):last-of-type {
 			width: 92px;
 		}
-		/* 行内操作列（编辑 / 删除 / 启用…）：靠右、垂直居中、占 15% 宽度；   这几条对应上游 .td.cbi-section-actions，表格骨架摘除后仍需补回 */
+		/* inline action column (edit / delete / enable…): right-aligned, vertically centred, 15% wide. These rules
+	   match upstream .td.cbi-section-actions and are restored after the skeleton removal */
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions {
 			width: 15%;
 			text-align: right;
 			vertical-align: middle;
 		}
-		/* 操作列里的容器是 flex 行，按钮才会并排；丢了 display:flex 按钮会堆成整宽块 */
+		/* the container inside the action column is a flex row so buttons sit side by side; without display:flex they
+   stack as full-width blocks */
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions > div,:is(#maincontent, #modal_overlay) .td.cbi-section-actions > form {
 			display: flex;
 		}
@@ -1453,28 +1500,30 @@ body .cbi-button.cbi-button-reset {
 			display: inline-flex;
 			margin: 0;
 		}
-		/* form 里的按钮按上游口径拉到 4em（≈46px）等宽，跟默认主题的手感一致 */
+		/* buttons inside a form are pulled to 4em (≈46px) like upstream, matching the stock theme */
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions > :not(.cbi-dropdown) > form > * {
 			flex: 1 1 4em;
 			margin: 0 1px;
 		}
-		/* 排序格里的下拉继承列宽，不跟着「表格内控件 100%」铺满整格 */
+		/* the dropdown in a sorting cell inherits the column width instead of filling the cell from "controls in tables
+   are 100%" */
 :is(#maincontent, #modal_overlay) .cbi-section-table .td.cbi-section-table-cell :is(select, .cbi-select) {
 			width: inherit;
 		}
-		/* 空表占位行（「尚无任何配置」）：整行 59px 高、文字贴底居中 */
-		/* 拖动排序时的落点提示线（form.js 切 drag-over-above / drag-over-below） */
+		/* empty-table placeholder row ("no configuration yet"): 59px tall with the text bottom-centred */
+		/* drop indicator line while drag-sorting (form.js toggles drag-over-above / drag-over-below) */
 :is(#maincontent, #modal_overlay) .table .tr.drag-over-above {
 			border-top: 2px solid var(--lm-primary);
 		}
 		:is(#maincontent, #modal_overlay) .table .tr.drag-over-below {
 			border-bottom: 2px solid var(--lm-primary);
 		}
-		/* 表头（行与格皆有 cbi-section-table-titles 这个类）整体加粗：   上游把这条和 dl dt 写在一起，表格收尾批次摘除后在此补回 */
+		/* table headers (rows and cells both carry cbi-section-table-titles) are bold: upstream wrote this together
+   with dl dt and it is restored here after the table cleanup batch */
 :is(#maincontent, #modal_overlay) .cbi-section-table-titles {
 			font-weight: 700;
 		}
-		/* ---------------- 9. 提示条 ---------------- */
+		/* ---------------- 9. alerts ---------------- */
 body .alert-message {
 			display: flex;
 			flex-wrap: wrap;
@@ -1530,11 +1579,11 @@ body .alert-message {
 			color: inherit;
 			opacity: 0.6;
 		}
-		/* LuCI 的提示条外壳是两段内联 div：「flex:10 的内容位」+「flex:1 1 auto 的关闭按钮位」，
-		   内容挂在第一段里按块流排，于是文字贴顶、关闭按钮被换行挤到下一行（看着像文字偏上、
-		   右边空一块）。这里去掉内联的比例，改成「内容自适应 + 按钮固定靠右」，两段内部各自垂直居中。
-		   加 :not(:last-child) / :not(:first-child) 限定，只有真的是「内容 + 按钮」两段结构才生效，
-		   单段 div 的错误提示（.alert-message.error 里只有一段文字）不受影响 */
+		/* LuCI's alert shell is two inline divs: a flex:10 content slot and a flex:1 1 auto close-button slot. Content
+	   flows in the first, so text sticks to the top and the button is pushed to the next line (text looks high, a
+	   gap on the right). The proportional flex is dropped for "content fits, button pinned right" and both slots
+	   centre vertically. The :not(:last-child) / :not(:first-child) guards keep single-div errors
+	   (.alert-message.error with only text) untouched */
 		body .alert-message > div:first-child:not(:last-child) {
 			display: flex;
 			flex: 1 1 auto;
@@ -1552,7 +1601,7 @@ body .alert-message {
 		body .alert-message > div:last-child:not(:first-child) > :is(button, .btn, .cbi-button) {
 			margin: 0;
 		}
-		/* ---------------- 10. 标签页 ---------------- */
+		/* ---------------- 10. tabs ---------------- */
 :is(#maincontent, #modal_overlay) .tabs,:is(#maincontent, #modal_overlay) .cbi-tabmenu,.lm-tabs .lm-tablist {
 			display: flex;
 			flex-wrap: wrap;
@@ -1604,7 +1653,8 @@ body .alert-message {
 			color: var(--lm-tab-active-fg);
 			font-weight: 650;
 		}
-		/* 选中页签已是实心主色：hover 不许把它换回浅底，否则 on-primary 字直接看不清 */
+		/* the selected tab is solid accent already: hover must not turn it back to a tinted background, or on-primary
+   text becomes unreadable */
 		:is(#maincontent, #modal_overlay) :is(.tabs, .cbi-tabmenu, .lm-tablist) > li:is(.active, .cbi-tab, .is-active) > a:hover,
 		.lm-tabs .lm-tablist > li.is-active > a:hover {
 			background: transparent;
@@ -1623,14 +1673,14 @@ body .alert-message {
 		.lm-tabs:empty {
 			display: none;
 		}
-		/* 保留给 LuCI 自身的页面标签容器，空时不占位 */
+		/* kept for LuCI's own page-tab container, it takes no space when empty */
 #tabmenu:empty {
 			display: none;
 		}
 		.lm-tabs .lm-tablist {
 			margin-bottom: 0;
 		}
-		/* 二级标签（当前页的子页）：与模块行同高同款，形成统一节奏 */
+		/* second-level tabs (child pages of the current page): same height and shape as the module row, one rhythm */
 .lm-tabs .lm-tablist.lm-tablist-sub {
 			gap: 4px;
 			padding: 5px;
@@ -1640,12 +1690,12 @@ body .alert-message {
 			padding: 6px 14px;
 			font-size: 12.5px;
 		}
-		/* 旧式 tab 容器 */
+		/* legacy tab container */
 :is(#maincontent, #modal_overlay) .cbi-tabcontainer > .cbi-tab-descr {
 			color: var(--lm-muted);
 			font-size: 12.5px;
 		}
-		/* ---------------- 11. 下拉 / 弹窗 ---------------- */
+		/* ---------------- 11. dropdowns / modals ---------------- */
 body .modal:not(.alert-message) {
 			width: min(560px, calc(100% - 32px));
 			max-width: 560px;
@@ -1681,17 +1731,18 @@ body .modal:not(.alert-message) {
 			font-family: var(--bs-font-monospace);
 			font-size: 12.5px;
 		}
-		/* 弹窗里的页签条：与弹窗外框留出间隔，不贴着圆角边 */
-/* 弹窗里的页签条：与弹窗外框留出间隔，页签和灰底外框之间也留出呼吸位 */
+		/* tab strip inside a modal: spaced away from the modal frame instead of hugging the rounded edge */
+/* tab strip inside a modal: spaced from the modal frame and from the grey frame behind the tabs */
 body #modal_overlay .modal .cbi-tabmenu {
 			margin: 8px 0 18px;
 			padding: 7px;
 		}
-		/* 遮罩底色统一由 §13 的 #modal_overlay 骨架给（rgba(10,15,26,.45)），此处不再重复 */
+		/* the scrim colour comes from the #modal_overlay skeleton in §13 (rgba(10,15,26,.45)), no duplicate here */
 body #modal_overlay > .modal {
 			margin: 4vh auto !important;
 		}
-		/* 「正在等待配置被应用 / 变更列表」这类提示条回到屏幕正中，而不是贴着顶边 */
+		/* notices such as "waiting for changes to be applied / changes list" return to the centre of the screen
+   instead of hugging the top edge */
 body #modal_overlay > .modal.alert-message {
 			position: fixed;
 			top: 50%;
@@ -1703,18 +1754,18 @@ body #modal_overlay > .modal.alert-message {
 			transform: translate(-50%, -50%);
 			border-radius: var(--lm-radius-sm);
 		box-shadow: none;}
-		/* 弹窗式提示条（保存并应用后的「配置更改已应用。」、应用中的「正在应用配置更改…」）：
-		   上游给 .modal > * 加了 margin-bottom:.5em，flex 居中的是「外边距盒」，
-		   结果文字比中轴高约 3px，与左侧旋转图标不在一条水平线上。末个元素把这条边距归零 */
+		/* modal notices (the "changes applied." bar after Save & Apply and "applying changes…"): upstream gives
+	   .modal > * a margin-bottom:.5em and flex centres the margin box, so the text sat ~3px above the axis, off
+	   the line of the spinner on the left. The last element zeroes that margin */
 		body #modal_overlay > .modal.alert-message > :last-child {
 			margin-bottom: 0;
 		}
 		body .cbi-dropdown[open] > ul.dropdown > li[placeholder],body .cbi-dropdown > .more {
 			color: var(--lm-faint);
 		}
-		/* ---------------- 12. 杂项组件 ---------------- */
-		/* 进度条：几何（position/min-width/margin）原写在文件后部，这里与皮肤合成一块；
-		   `::before` 用 attr(title) 在条上方显示文字，所以 position: relative 是必需的 */
+		/* ---------------- 12. misc components ---------------- */
+		/* progress bar: the geometry (position/min-width/margin) used to sit at the end of the file and is merged with
+	   the skin here; `::before` prints attr(title) above the bar, so position: relative is required */
 :is(#maincontent, #modal_overlay) .cbi-progressbar {
 			position: relative;
 			min-width: 170px;
@@ -1729,7 +1780,8 @@ body #modal_overlay > .modal.alert-message {
 		:is(#maincontent, #modal_overlay) .cbi-progressbar > div {
 			height: 100%;
 			border-radius: var(--lm-radius-pill);
-			/* 填充与主色同一支：原来是一条独立的靛蓝渐变，跟页签/保存并应用不是一个蓝 */
+			/* the fill uses the same accent: it used to be a separate indigo gradient, a different blue from the tabs and
+   Save & Apply */
 			background: linear-gradient(90deg, var(--lm-primary), var(--primary-color-medium));
 			box-shadow: none;
 			transition: width 0.25s ease-in;
@@ -1779,7 +1831,11 @@ body #modal_overlay > .modal.alert-message {
 		:is(#maincontent, #modal_overlay) .network-status-table {
 			font-size: 12.5px;
 		}
-		/* ---- 徽标骨架（批次 8）----   上游 .ifacebox / .ifacebadge / .zonebadge 的盒模型与几何已从 base 镜像摘除，   这里按上游同值补回（颜色换成本主题令牌）。权重统一 :is(#maincontent, #modal_overlay)，   高于上游原规则；已由本主题更早规则接管的外观属性不再重复。 */
+		/* ---- badge skeleton (batch 8) ----
+   the box model and geometry of upstream .ifacebox / .ifacebadge / .zonebadge were removed from the base mirror
+   and are restored here with upstream values (colours mapped to theme tokens). Specificity is
+   :is(#maincontent, #modal_overlay), above the upstream rules; properties already handled by earlier theme
+   rules are not repeated. */
 :is(#maincontent, #modal_overlay) .ifacebox {
 			display: inline-flex;
 			flex-direction: column;
@@ -1793,13 +1849,14 @@ body #modal_overlay > .modal.alert-message {
 			border-radius: var(--lm-radius-2xs) var(--lm-radius-2xs) 0 0;
 		}
 		:is(#maincontent, #modal_overlay) .ifacebox .ifacebox-head.active {
-			/* 实心主色底的标题条（概览页「IPv4 上游」这类）：字色跟页签/保存并应用同一令牌 */
+			/* solid accent title bar (overview's "IPv4 upstream"): text colour from the same token as tabs and Save & Apply */
 			color: var(--on-primary-color);
 			background: var(--lm-primary);
 			text-shadow: none;
 		}
-		/* 徽标与接口头底色来自 zone 色，偏亮；一道 1px 高光让压在底上的文字更实（上游同款）
-		   实心主色底的 .active 不要这道高光，否则暗色模式下深字会被白雾糊住 */
+		/* badge and interface header backgrounds come from the zone colour and are bright; a 1px highlight
+		   makes text on top read more solid (as upstream). Solid-accent .active skips it, otherwise dark text
+		   is smeared by a white haze in dark mode */
 :is(#maincontent, #modal_overlay) .ifacebadge,:is(#maincontent, #modal_overlay) .ifacebox-head:not(.active),:is(#maincontent, #modal_overlay) .zonebadge {
 			text-shadow: 0 1px 1px rgba(244, 246, 251, 0.75);
 		}
@@ -1893,7 +1950,7 @@ body #modal_overlay > .modal.alert-message {
 			overflow: hidden;
 			text-overflow: ellipsis;
 		}
-		/* 无线关联列表（assoclist）：徽标竖排、图标居中，第 3/5 列各占 25% */
+		/* wireless association list (assoclist): badges stacked, icon centred, columns 3 and 5 take 25% each */
 :is(#maincontent, #modal_overlay) .assoclist .ifacebadge {
 			display: flex;
 			flex-direction: column;
@@ -1910,30 +1967,34 @@ body #modal_overlay > .modal.alert-message {
 		:is(#maincontent, #modal_overlay) .assoclist .td:nth-of-type(6) button {
 			word-break: normal;
 		}
-		/* 暗色下 zone / 接口头带着 LuCI 内联的 zone 底色（--zone-color-rgb），   原色在深底上过亮，压成 40%/30% 的渐变 */
+		/* in dark mode zone and interface headers keep LuCI's inline zone colour (--zone-color-rgb); the raw colour
+   is too bright on a dark surface, so it is pressed into a 40%/30% gradient */
 :root[data-darkmode="true"] :is(#maincontent, #modal_overlay) :is(.zonebadge, .ifacebox-head)[style],:root[data-theme="dark"] :is(#maincontent, #modal_overlay) :is(.zonebadge, .ifacebox-head)[style] {
 			background: linear-gradient(rgba(var(--zone-color-rgb), 0.4), rgba(var(--zone-color-rgb), 0.3)) !important;
 		}
-		/* 部分插件视图自带白底内联样式，暗色下会刺眼，这里统一回落到主题面板色 */
+		/* some plugin views ship an inline white background that glares in dark mode; it falls back to the theme
+   surface */
 :is(#maincontent, #modal_overlay) [style*="background:#fff"],:is(#maincontent, #modal_overlay) [style*="background: #fff"] {
 			background: var(--lm-surface-2) !important;
 			border-color: var(--lm-border) !important;
 		}
-		/* 接口页的操作按钮：收紧内边距，避免 1280 以下视口被裁切 */
+		/* interface page action buttons: tighter padding so viewports under 1280 do not clip them */
 :is(#maincontent, #modal_overlay) .cbi-section-actions {
 			white-space: nowrap;
 		}
-		/* 尺寸/字号/圆角已由 §39 统一接管，这里只留间距与字距 */
+		/* size, font and radius are owned by §39; spacing and letter-spacing only here */
 :is(#maincontent, #modal_overlay) .cbi-section-actions .cbi-button,:is(#maincontent, #modal_overlay) .cbi-section-actions .btn {
 			margin-left: 4px;
 			letter-spacing: 0;
 		}
-		/* 行内操作列：插件常塞一个纵向 flex 容器，让它在整行里垂直居中，和左侧文字保持同一条水平线 */
+		/* inline action column: plugins often put a vertical flex container there; centre it in the row so it shares
+   one baseline with the text on the left */
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions > div,:is(#maincontent, #modal_overlay) .td.cbi-section-actions > form {
 			justify-content: center;
 			height: 100%;
 		}
-		/* cascade 的 .td.cbi-section-actions > * > * 默认 flex:1 1 4em、左右各 1px 外边距，   会把按钮纵向拉满整行，这里收回按内容高度，外边距按上游保留 1px */
+		/* cascade gives .td.cbi-section-actions > * > * flex:1 1 4em and 1px side margins, which stretches buttons to
+   the full row height; height goes back to content and the 1px margin stays as upstream */
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions > div > * {
 			flex: 0 0 auto;
 			margin: 0 1px;
@@ -1944,7 +2005,7 @@ body #modal_overlay > .modal.alert-message {
 		:is(#maincontent, #modal_overlay) .cbi-section-actions .cbi-button .ifacebadge,:is(#maincontent, #modal_overlay) .cbi-section-actions .btn .ifacebadge {
 			display: none;
 		}
-		/* 接口图标盒收窄，给操作按钮腾出空间 */
+		/* narrower interface icon box leaves room for the action buttons */
 :is(#maincontent, #modal_overlay) .cbi-section-table .ifacebox {
 			min-width: 112px;
 		}
@@ -1964,7 +2025,7 @@ body #modal_overlay > .modal.alert-message {
 			font-weight: 700;
 			letter-spacing: 0.03em;
 		}
-		/* 卡片标题里的「显示 / 隐藏」类小徽标：暗色下用中性可见底，避免压暗看不清 */
+		/* small "show / hide" badges in card titles: a neutral visible background in dark mode keeps them readable */
 :root[data-darkmode="true"] :is(#maincontent, #modal_overlay) h3 .label,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) h3 .badge,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) legend .label,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) legend .badge,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) h3 .label,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) h3 .badge,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) legend .label,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) legend .badge {
 			border: 1px solid rgba(255, 255, 255, 0.16);
 			background: rgba(255, 255, 255, 0.10);
@@ -1979,12 +2040,13 @@ body #modal_overlay > .modal.alert-message {
 		:is(#maincontent, #modal_overlay) .uci-change-legend {
 			font-size: 11.5px;
 		}
-		/* ---- 提示气泡（tooltip）族：几何 + 外观合并成一条 body 级规则 ----
-		   改前皮肤写的是 `:is(#maincontent, #modal_overlay) .cbi-tooltip`，而 LuCI 真正用的气泡是
-		   挂在 body 下的单例（`body > .cbi-tooltip`），根本不在内容区里 —— 于是真机上的气泡是
-		   `border:0 / radius:0 / 透明底 / 14px`，只有内容区里偶尔写的才吃到皮肤。这里把皮肤
-		   挂到 body 作用域，两种气泡同一套；并把圆角/底色/阴影对齐到下拉弹层那一族。
-		   显隐仍靠这一对：平时甩到 left:-10000px，容器 hover 且气泡非空时拉回并淡入。 */
+		/* ---- tooltip family: geometry and look merged into one body-level rule ----
+	   the old skin targeted `:is(#maincontent, #modal_overlay) .cbi-tooltip`, but the tooltip LuCI actually uses is
+	   a singleton attached to body (`body > .cbi-tooltip`) and never sits inside the content area — on a real device
+	   it rendered as `border:0 / radius:0 / transparent / 14px` and only the occasional in-content one got the skin.
+	   The skin is attached at body scope so both kinds match, with radius, background and shadow aligned to the
+	   dropdown popup family. Visibility still works the same way: parked at left:-10000px, pulled back and faded in
+	   while the container is hovered and the tooltip is non-empty. */
 body .cbi-tooltip-container {
 			cursor: help;
 		}
@@ -2009,7 +2071,8 @@ body .cbi-tooltip-container {
 			opacity: 1;
 			transition: opacity 0.25s ease-in;
 		}
-		/* 气泡的状态变体：上游是四段渐变，这里换成本主题的浅底描边语义色（描边宽度已在上面统一） */
+		/* tooltip state variants: upstream uses four gradients, this theme uses the tinted-background outlined semantic
+   colours (border width already unified above) */
 		body .cbi-tooltip.error {
 			border: 1px solid var(--bs-danger-border-subtle);
 			background: var(--bs-danger-bg-subtle);
@@ -2039,18 +2102,18 @@ body .cbi-tooltip-container {
 			color: var(--bs-danger-text-emphasis);
 			font-weight: 600;
 		}
-		/* 载入态的字色与内距：§45 自己画的转圈已经把描边换成令牌，这里只留文字这一档。
-		   原来那条 `.spinning::before { --on-color: var(--lm-primary) }` 是给上游 SVG mask
-		   上色用的，本主题不再吃那条规则，已删。 */
+		/* the spinner's text colour and padding: the ring drawn in §45 already uses tokens, only text is left here. The
+	   old `.spinning::before { --on-color: var(--lm-primary) }` coloured the upstream SVG mask; this theme does not
+	   use that rule and it is deleted. */
 		:is(#maincontent, #modal_overlay) .spinning {
 			padding-left: 28px;
 			color: var(--lm-faint);
 		}
-		/* 登录页：遮罩铺满 + 卡片回到屏幕正中（原 §27「6.」里的同一选择器合并到此）
-		   底色与站内 B 档一致，用纯色 --lm-bg；旧的「蓝 + 青绿」两枚光晕是换色系之前的遗留，已删
-		   注意：登录卡片已改成 sysauth.ut 服务端直出、包在 .lm-login 里，
-		   不再借用 LuCI 的 #modal_overlay（luci.js 启动时自己也会建一个 #modal_overlay，
-		   两个同 id 会打架，卡片会被压在下面看不见） */
+		/* login page: full-screen scrim and a centred card (the same selector from §27 "6." is merged here). The
+	   background matches the solid --lm-bg used site-wide; the old blue and teal glows predate the current palette
+	   and are gone. Note that the login card is now rendered server-side by sysauth.ut inside .lm-login and no
+	   longer borrows LuCI's #modal_overlay (luci.js creates its own #modal_overlay at boot, two elements with the
+	   same id clash and the card ends up hidden below) */
 .lm-login {
 			position: fixed;
 			inset: 0;
@@ -2072,9 +2135,10 @@ body .cbi-tooltip-container {
 			background-color: var(--lm-popover);
 			box-shadow: var(--bs-box-shadow-lg);
 		}
-		/* 标题换成品牌标：文字保留在 DOM 里（无障碍可读），靠 color:transparent + font-size:0 隐去，
-		   标记本体是 h4 里那段内联 SVG（.lm-login-mark）。原先这里有个 ::before 画着 lumen 的字母「L」，
-		   已整块删除 —— 它和侧栏品牌标是两套图形，正是「换了 logo 登录页还是 L」的来源 */
+		/* the heading becomes the brand mark: the text stays in the DOM for accessibility and is hidden by
+	   color:transparent + font-size:0; the mark itself is the inline SVG inside the h4 (.lm-login-mark). The old
+	   ::before drawing the lumen "L" is deleted entirely — it was a second logo, which is exactly why the login page
+	   kept showing an L after the logo change */
 body .lm-login .modal.login > h4 {
 			display: flex;
 			align-items: center;
@@ -2097,7 +2161,8 @@ body .lm-login .modal.login > h4 {
 			border-radius: var(--lm-radius);
 			background: var(--lm-primary);
 			box-shadow: 0 8px 20px var(--lm-ring);
-			/* h4 把字色设成了 transparent，这里必须显式给回来，否则 currentColor 描边也跟着透明 */
+			/* the h4 sets its text colour to transparent, so it must be restored here or currentColor strokes go transparent
+   too */
 			color: var(--on-primary-color);
 		}
 		.lm-login-mark svg {
@@ -2105,7 +2170,8 @@ body .lm-login .modal.login > h4 {
 			width: 48px;
 			height: 48px;
 		}
-		/* 表单不再套卡片：去掉字段外圈那层描边与内边距，输入框与按钮落到同一内容宽度 */
+		/* the form is no longer nested in a card: the outer border and padding are gone so inputs and the button share one
+   content width */
 body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,body .lm-login .modal.login .cbi-section-node {
 			margin: 0;
 			padding: 0;
@@ -2168,7 +2234,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 		body .lm-login .modal.login .alert-message {
 			margin-bottom: 12px;
 		}
-		/* ---------------- 14. 响应式 ---------------- */
+		/* ---------------- 14. responsive ---------------- */
 .lm-scrim {
 			display: none;
 		}
@@ -2176,7 +2242,8 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 			#maincontent.lm-body {
 				padding: 16px 14px 32px;
 			}
-			/* 顶栏：汉堡回到最左、刷新靠右；底色不透明 + 一条分割线，	   否则内容往上滚会从顶栏底下透出来 */
+			/* topbar: burger back to the far left, refresh to the right; an opaque background plus one divider, otherwise
+	   scrolled content shows through the bar */
 	body .lm-top {
 				z-index: 70;
 				justify-content: flex-start;
@@ -2205,7 +2272,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 			.lm-brand-sub {
 				display: none;
 			}
-			/* 页脚一行放不下就换行，不再截断成省略号 */
+			/* the footer wraps instead of truncating with an ellipsis */
 	body .lm-foot {
 				height: auto;
 				min-height: 0;
@@ -2221,7 +2288,8 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				white-space: normal;
 			}
 		}
-		/* 抽屉侧栏只在小屏（手机、竖屏小平板）启用：> 768 改用下面的图标窄条 */
+		/* the drawer sidebar is only used on small screens (phones, upright small tablets); above 768 the icon rail takes
+   over */
 @media (max-width: 1199px) {
 			.lm-side {
 				position: fixed;
@@ -2239,26 +2307,28 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				inset: 0;
 				z-index: 80;
 				display: block;
-				/* B 档起遮罩只压暗，不再糊背景（原 backdrop-filter: blur(2px)） */
+				/* the scrim only dims now, the background is no longer blurred (was backdrop-filter: blur(2px)) */
 		background: rgba(12, 18, 32, 0.42);
 			}
 		}
 
 @media (max-width: 767px) {
-			/* 手机档顶栏高度定死 53（10 + 32 汉堡 + 10 + 1px 底线）；与平板/桌面同高 */
+			/* phone topbar is a fixed 53 (10 + 32 burger + 10 + 1px line), same as tablet and desktop */
 			body .lm-top {
 				box-sizing: border-box;
 				min-height: 53px;
 			}
 }
-		/* 图标窄条侧栏：≥1200 时由 html.lm-rail 触发（logo 下「‹」收起、「›」展开，状态存 localStorage），   侧栏收成 72px 图标栏，宽度让给内容区；点图标在右侧弹出该分组的子项卡片 */
+		/* icon rail: triggered by html.lm-rail at ≥1200 (‹ collapses and › expands under the logo, state in localStorage);
+   the sidebar turns into a 72px icon column and the width goes to the content. Clicking an icon opens that group's
+   child card on the right */
 @media (min-width: 1200px) {
 	html.lm-rail body {
 				--lm-sidebar-w: 72px;
 			}
 			html.lm-rail body .lm-side {
 				padding: 14px 6px 0;
-				/* flex 子项默认 min-width:auto 会被内容撑开，窄条必须归零 */
+				/* flex items default to min-width:auto and get pushed by content; the rail needs zero */
 		min-width: 0;
 			}
 			html.lm-rail body .lm-brand {
@@ -2280,7 +2350,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 			html.lm-rail body .lm-side .lm-group-ico {
 				margin: 0;
 			}
-			/* 窄条里不展开，子项走右侧浮层（特异性要压过 .lm-group.is-open .lm-list） */
+			/* no expansion in the rail, children go to the flyout (specificity must beat .lm-group.is-open .lm-list) */
 			html.lm-rail body .lm-side .lm-group .lm-list {
 				display: none;
 			}
@@ -2291,7 +2361,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				z-index: 95;
 				display: block;
 				width: 220px;
-				/* 高度只受「图标位置到窗口底」这段空间限制，下面够用就不该出现滚动条 */
+				/* height is only limited by the space from the icon to the bottom of the window, no scrollbar when it fits */
 				max-height: calc(100dvh - var(--lm-rail-top, 0px) - 20px);
 				overflow: auto;
 				padding: 6px;
@@ -2307,7 +2377,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 			html.lm-rail body .lm-side .lm-group.is-open > .lm-group-head {
 				color: var(--lm-primary-strong);
 			}
-			/* 底部工具条竖排，三段开关改成一列图标 */
+			/* the footer toolbar stacks vertically and the three-way switch becomes a column of icons */
 			html.lm-rail body .lm-side-foot {
 				flex-direction: column;
 				justify-content: center;
@@ -2332,7 +2402,8 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				background: var(--lm-primary-soft);
 			}
 		}
-		/* 中等视口：收紧卡片与表格留白，避免接口页操作按钮被卡片边缘裁切 */
+		/* medium viewports: tighter card and table padding so interface-page action buttons are not clipped by the card
+   edge */
 @media (max-width: 1200px) {
 			:is(#maincontent, #modal_overlay) .cbi-section {
 				padding: 0 14px 10px;
@@ -2345,10 +2416,12 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				padding: 8px;
 			}
 		}
-		/* ---------------- 13. 弹窗（接口编辑等 cbi-modal） ---------------- */
-/* ---- 弹窗骨架 ----   上游 #modal_overlay 的定位与显隐、.modal 的宽度节奏已从 base 镜像摘除，这里按同值补回；
-   z-index / 遮罩色 / 圆角描边阴影由本节与 §15 的外观规则给。遮罩色只在这里写一次（暗色遮罩 rgba(10,15,26,.45)），
-   §15 里那条重复的 body #modal_overlay 底色已删。 */
+		/* ---------------- 13. modals (interface editing and other cbi-modals) ---------------- */
+/* ---- modal skeleton ----
+   the positioning and visibility of #modal_overlay and the width rhythm of .modal were removed from the base mirror
+   and are restored with the same values; z-index, scrim colour, radius, border and shadow come from this section and
+   §15. The scrim colour is written once, here (dark scrim rgba(10,15,26,.45)); the duplicate body #modal_overlay
+   background in §15 is gone. */
 #modal_overlay {
 				position: fixed;
 				top: 0;
@@ -2372,7 +2445,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				opacity: 1;
 				visibility: visible;
 			}
-			/* 普通弹窗（提示、确认框）的默认尺寸与外观；cbi-modal / uci-dialog 由下面的规则改成大窗 */
+			/* default size and look of ordinary modals (notices, confirmations); cbi-modal / uci-dialog are enlarged below */
 #modal_overlay > .modal:not(.alert-message),#modal_overlay > div > .modal:not(.alert-message) {
 				box-sizing: border-box;
 				width: 90%;
@@ -2386,9 +2459,9 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				background-color: var(--lm-popover);
 				box-shadow: 0 32px 80px rgba(6, 12, 24, 0.34);
 			}
-			/* 提示类弹窗（ui.showModal：正在重启… / 正在写入… / 确认框）内容只有一两行，
-			   90% 宽 + 600 上限会让它变成一条「左边挤满、右边空荡」的横条，还贴在顶上。
-			   这类弹窗按内容收缩并居中；cbi-modal / uci-dialog（表单、变更列表）仍走上面的宽窗。 */
+			/* notice modals (ui.showModal: rebooting… / writing… / confirmations) hold one or two lines, so 90% width with a
+	   600 cap turned them into a wide bar crowded on the left and empty on the right, stuck to the top. They now
+	   shrink to content and centre; cbi-modal / uci-dialog (forms, change lists) keep the wide window above. */
 body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login),body #modal_overlay > div > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login) {
 				position: fixed;
 				top: 50%;
@@ -2401,20 +2474,21 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 				transform: translate(-50%, -50%);
 			}
 			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login) > :last-child,body #modal_overlay > div > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login) > :last-child {
-				/* 末行不再留半行下边距，否则小提示框底部会多出一截空荡 */
+				/* the last line drops its half-line bottom margin, otherwise a small dialog gets a hollow strip at the bottom */
 				margin-bottom: 0;
 			}
 			#modal_overlay > .modal.cbi-modal,#modal_overlay > .modal.uci-dialog {
 				width: min(900px, calc(100% - 48px));
-				/* 上游这条 900px 上限原本由 base 里单独的 max-width 规则给，删掉后必须自己接住，
-				   否则会被上面普通弹窗的 max-width:600px 卡住 */
+				/* the upstream 900px cap came from a separate max-width rule in base; after its removal this must be caught here
+				   or the ordinary modal's max-width:600px above wins */
 				max-width: 900px;
-				/* 上/下留白由 body #modal_overlay > .modal 的 4vh auto 统一给（!important），此处不再写 margin */
+				/* vertical padding comes from `body #modal_overlay > .modal` (4vh auto, !important), no margin here */
 				padding: 22px 24px 18px;
 				max-height: calc(100vh - 10vh);
 				overflow: auto;
 			}
-		/* 弹窗内直挂的每一块之间留半行间距（上游 .modal > * 的同值），并各自不越过窗宽 */
+		/* half a line between direct children of a modal (same as upstream .modal > *) and none of them exceeds the
+   window */
 #modal_overlay > .modal > * {
 			margin-bottom: 0.5em;
 			max-width: 100%;
@@ -2446,22 +2520,22 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 			height: 36px;
 			border-radius: var(--lm-radius-btn);
 		}
-		/* 只有一行状态文字的提示卡（如 Vlmcsd 运行状态）水平居中 */
-		/* 卡片里 h3 标题不再画分隔线（表格自带描边，双线会显脏） */
+		/* a notice card with a single status line (Vlmcsd running state) is centred horizontally */
+		/* h3 headings inside cards draw no divider (the table has its own border, two lines look dirty) */
 :is(#maincontent, #modal_overlay) .cbi-section > h3 {
 			border-bottom: 0 !important;
 			padding-bottom: 0;
 		}
-		/* 本身没带 cbi-rowstyle 的表格（如状态页“系统”卡）也按行号隔行 */
+		/* tables without cbi-rowstyle (the "system" card on the status page) still get zebra striping by row index */
 :is(#maincontent, #modal_overlay) .table.lm-noalt .tr:nth-child(even) {
 			background: var(--lm-row-alt);
 		}
-		/* ---------------- 13. 2026-12-20 细节修正 ---------------- */
-/* 卡片内的二级页签条不要贴住卡片顶边 */
+		/* ---------------- 13. detail fixes, 2026-12-20 ---------------- */
+/* a second-level tab strip inside a card must not hug the card's top edge */
 :is(#maincontent, #modal_overlay) .cbi-section > .cbi-tabmenu:first-child,:is(#maincontent, #modal_overlay) .cbi-section > .tabs:first-child {
 			margin-top: 10px;
 		}
-		/* 只有一行状态文字的分区（如 Vlmcsd 运行状态）的最终形态在下方 14 节统一给出（.lm-solo） */
+		/* the final shape of single-status-line sections (Vlmcsd running state) is set in section 14 below (.lm-solo) */
 		:is(#maincontent, #modal_overlay) .cbi-section > p:only-child {
 			margin: 0;
 			padding: 0;
@@ -2484,7 +2558,7 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 		:is(#maincontent, #modal_overlay) .cbi-dynlist > .item.drag-over,:is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > .cbi-input-text.drag-over,:is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > .cbi-button-add.drag-over {
 			border-top: 2px solid var(--lm-primary) !important;
 		}
-		/* 新增项那一行：输入框固定 210px，按钮吃掉剩下的宽度（上游默认行为），长文案省略不换行 */
+		/* the "add item" row: input fixed at 210px, the button takes the rest (upstream default), long text truncates */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > input,:is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > button {
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -2502,25 +2576,25 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 			color: var(--lm-text);
 			font-size: 13px;
 		}
-		/* 文本域下方的行内按钮（如“添加密钥”）留出间距 */
+		/* inline buttons under a textarea (such as "add key") get breathing room */
 :is(#maincontent, #modal_overlay) textarea + .right,:is(#maincontent, #modal_overlay) .cbi-input-textarea + .right {
 			margin-top: 8px;
 		}
-		/* 图表类分区（实时信息）给图区留出与卡片顶边的间距（LuCI 用 svg/canvas 画图） */
+		/* chart sections (realtime information) are spaced from the card's top edge (LuCI draws with svg/canvas) */
 :is(#maincontent, #modal_overlay) .cbi-section > div:first-child:has(svg),:is(#maincontent, #modal_overlay) .cbi-section > div:first-child:has(canvas) {
 			margin-top: 10px;
 		}
-		/* 侧边栏当前子项的定位完全交给「底色 + 内描边」，不再有左侧竖条 */
-		/* ---------------- 14. 2026-12-20 第三轮：内边距 / 侧栏 / 按钮 / 下拉层 ---------------- */
-/* 卡片内边距：上边与左右两侧一致。有 h3 标题的卡片由标题自带留白，保持原样 */
+		/* the current sidebar child item is positioned purely by background plus inset border, the left bar is gone */
+		/* ---------------- 14. third pass, 2026-12-20: padding / sidebar / buttons / dropdowns ---------------- */
+/* card padding: the top matches the sides. Cards with an h3 carry their own padding and stay as they are */
 :is(#maincontent, #modal_overlay) .cbi-section:not(:has(> h3:first-child)):not(:has(> legend:first-child)) {
 			padding-top: 12px;
 			padding-bottom: 14px;
 		}
-		/* 只含一段说明文字的分节（"当前设备正在使用 firewall4。"、"本接口未配置 DHCP 服务器"）：
-		   取消旧的 flex 居中方案，由对称内边距实现垂直居中，文字一律左对齐。
-		   判据由 nubesca.js 打 .lm-solo（结构判据，与视口无关），不再用 :has()——
-		   Safari/iPadOS 旋转后不会重算 :has，集合会停在旧结果 */
+		/* sections holding a single explanatory line ("this device is using firewall4.", "no DHCP server configured"):
+		   the old flex centring is dropped in favour of symmetric padding and left-aligned text. The predicate is
+		   .lm-solo from nubesca.js (structural, viewport-independent, no :has(), which Safari does not re-evaluate
+		   after a rotation) */
 :is(#maincontent, #modal_overlay) .cbi-section.lm-solo {
 			display: block;
 			padding: 12px 22px 14px;
@@ -2529,7 +2603,8 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 			margin: 0;
 			text-align: left;
 		}
-		/* 侧边栏子项：整体右缩进、右侧留白，让子项底块明显短于父项；文字再右移一档 */
+		/* sidebar child items: inset on the right and padded, so the item block is clearly shorter than its parent; the
+   text shifts right one more step */
 .lm-list {
 			padding: 0 30px 0 25px;
 		}
@@ -2537,10 +2612,11 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 			padding-right: 12px;
 			padding-left: 14px;
 		}
-		/* 选中项的底色与内描边要同边：基线给 a 留了 2px 透明左边框（为了文字缩进），
-		   而 inset 描边画在 padding 边缘，底色却铺到 border 边缘——左边缘就会多出 2px 的月牙，
-		   看起来「底色与边框没对齐」。选中项把左边框归零、内距补回 16px，文字位置不变，
-		   底色与描边一起从同一条线开始。 */
+		/* background and inset border of the selected item must share an edge: the base rule gives `a` a 2px transparent
+		   left border (for the text indent) while the inset border is drawn at the padding edge and the background
+		   reaches the border edge, leaving a 2px crescent on the left that reads as "the background is misaligned with
+		   the border". The selected item zeroes the left border and adds 16px of padding instead, so the text does not
+		   move and background and border start on the same line. */
 		.lm-list a.is-active {
 			border-left-width: 0;
 			padding-left: 16px;
@@ -2549,7 +2625,7 @@ body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message
 			min-width: 42px;
 			background: var(--lm-field);
 		}
-		/* “配置…”类行内主操作按钮：改成浅底描边，与启动项/进程页的按钮同一风格 */
+		/* "Configure…" style inline primary buttons: a tinted outline, same look as the startup and process page buttons */
 body .cbi-button.cbi-button-edit {
 			border-color: var(--bs-primary-border-subtle);
 			background: var(--bs-primary-bg-subtle);
@@ -2564,16 +2640,17 @@ body .cbi-button.cbi-button-edit {
 			color: var(--lm-primary-strong);
 			filter: none;
 		}
-		/* “添加新接口…”按钮与上方接口卡片左沿对齐 */
-		/* ---- 下拉展开提层族（第三族，4 块并 1 + 1）----
-		   三件事共用同一触发条件，合并成一块：① 抬高层级压住下方按钮条；② 放开裁切（卡片/表格的
-		   overflow:hidden 会把绝对定位的弹层裁掉）；③ 临时关掉卡片毛玻璃（backdrop-filter 不只会形成
-		   层叠上下文 —— Chromium 会把该元素的溢出子元素一并裁进自己的 border-box，弹层因此整块不绘制，
-		   光设 overflow:visible 救不回来，必须把毛玻璃摘掉）。
-		   ★ 带毛玻璃又可能装下拉的容器都必须列在这里，漏一个就有一处的下拉点开后什么都没有：
-		     .cbi-section / .cbi-map（卡片壳）、table.table（网络诊断那张真表格）、
-		     .cbi-section-node（无壳表单页，玻璃规则只认 #view > .cbi-section-node）、
-		     .cbi-page-actions（保存并应用那条操作带）。 */
+		/* the "add new interface…" button aligns with the left edge of the interface card above */
+		/* ---- dropdown lift family (4 blocks merged into 1 + 1) ----
+		   three things share one trigger and are merged: (1) raise the stacking level above the button bar below;
+		   (2) release clipping (a card's or table's overflow:hidden clips the absolutely positioned popup);
+		   (3) temporarily drop the card's frosted glass — backdrop-filter does not only create a stacking context,
+		   Chromium also clips the element's overflowing children into its own border-box, so the popup is not painted
+		   at all and overflow:visible alone cannot save it; the glass must go.
+		   ★ every container that has glass and can hold a dropdown must be listed here, one omission means one dropdown
+		     opening onto nothing: .cbi-section / .cbi-map (card shells), table.table (the real table on the diagnostics
+		     page), .cbi-section-node (shell-less form pages, the glass rule only targets #view > .cbi-section-node),
+		     .cbi-page-actions (the Save & Apply bar). */
 :is(#maincontent, #modal_overlay) .cbi-section:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-map:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-section-node:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) table.table:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-page-actions:has(.cbi-dropdown[open]) {
 			position: relative;
 			z-index: 30;
@@ -2581,8 +2658,9 @@ body .cbi-button.cbi-button-edit {
 			backdrop-filter: none !important;
 			-webkit-backdrop-filter: none !important;
 		}
-		/* 表格的四角本来靠 overflow:hidden 裁，展开下拉放开裁切后行底色会顶成直角（鼠标不挪走就一直直角）。
-		   这里把首末行的角格补上和卡片同半径的圆角 —— 只有角格在圆角区里，中间行不用管。 */
+		/* table corners are clipped by overflow:hidden; once a dropdown releases the clipping the row background squares
+		   off (and stays square while the pointer stays put). The corner cells of the first and last row get the card
+		   radius — only corner cells are inside the rounded area, middle rows are unaffected. */
 :is(#maincontent, #modal_overlay) table.table:has(.cbi-dropdown[open]) > :is(tbody, thead):first-child > .tr:first-child > :is(.td, .th):first-child,:is(#maincontent, #modal_overlay) table.table:has(.cbi-dropdown[open]) > .tr:first-child > :is(.td, .th):first-child {
 			border-top-left-radius: var(--lm-radius-sm);
 		}
@@ -2599,13 +2677,13 @@ body .cbi-button.cbi-button-edit {
 			position: relative;
 			z-index: 40;
 		}
-		/* 下拉列表项之间补回细分隔线 */
+		/* thin separators between dropdown items */
 body .cbi-dropdown[open] > ul.dropdown > li + li {
 			box-shadow: inset 0 1px 0 var(--lm-border);
 		}
-		/* dynlist 新增项：内部输入框无边框，描边由外层合体控件（.control-group）提供；
-		   输入框用 flex:1 1 0（basis 0）吃满剩余宽度 —— 千万别用 width:auto，否则输入框的
-		   内在宽度会把整条 dynlist 的 max-content 撑到 400，空列表又变成一条超宽的空白框 */
+		/* dynlist add row: the inner input has no border and the outline comes from the grouped control (.control-group);
+		   the input uses flex:1 1 0 (basis 0) to take the rest — never width:auto, or the input's intrinsic width pushes
+		   the whole dynlist's max-content to 400 and an empty list becomes an over-wide blank box */
 :is(#maincontent, #modal_overlay) .cbi-dynlist .add-item.control-group > input {
 			flex: 1 1 0;
 			width: 0;
@@ -2620,7 +2698,8 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 			background: var(--lm-field) !important;
 			box-shadow: none;
 		}
-		/* 下拉列表里的复选框：恢复对勾方框（必须带上 :is(#maincontent,#modal_overlay) 才能压过开关皮肤） */
+		/* checkboxes inside a dropdown list: restore the ticked box (the :is(#maincontent,#modal_overlay) prefix is required
+   to beat the switch skin) */
 :is(#maincontent, #modal_overlay) .cbi-dropdown input[type="checkbox"] {
 			position: relative;
 			flex: 0 0 auto;
@@ -2667,18 +2746,19 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 		:is(#maincontent, #modal_overlay) .cbi-dropdown input[type="checkbox"]:checked::after {
 			border-color: #fff;
 		}
-		/* 下拉展开时不要让卡片裁掉列表：.cbi-section / .cbi-map 已在上面「提层族」里统一给，
-		   表格 / section-node / cbi-value 这些自带 overflow:hidden 的容器在 §21 里单独放开 */
-		/* ---------------- 15. 2026-12-20 第三轮复审整 ---------------- */
-/* 卡片内的段落去掉多余的下外边距，单行文字才能靠对称内边距真正垂直居中 */
+		/* do not let a card clip an open dropdown: .cbi-section / .cbi-map are covered by the lift family above; tables,
+		   section-nodes and cbi-values keep their own overflow:hidden and are released in §21 */
+		/* ---------------- 15. third pass, 2026-12-20: review sweep ---------------- */
+/* paragraphs inside cards drop the extra bottom margin so a single line is truly centred by symmetric padding */
 :is(#maincontent, #modal_overlay) .cbi-section p,:is(#maincontent, #modal_overlay) .cbi-section-node p {
 			margin-bottom: 0;
 		}
-		/* 开关与文字：任何容纳复选框的行都按中线对齐（不依赖行内 vertical-align） */
+		/* switches and text: any row holding a checkbox aligns on the centre line (no inline vertical-align) */
 :is(#maincontent, #modal_overlay) :is(div, label, li, td):has(> input[type="checkbox"]) {
 			align-items: center;
 		}
-		/* 条目里那两行补充信息（签名算法、公钥本体）压到 12px 并保持灰阶，长 base64 允许逐字折行 */
+		/* the two extra lines in an entry (signature algorithm, public key) drop to 12px and stay grey; long base64 may
+   break anywhere */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .item small {
 			font-size: 12px;
 			line-height: 1.55;
@@ -2692,26 +2772,33 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 			font-size: 12px;
 			word-break: break-all;
 		}
-		/* “添加新接口…”：恢复 cascade 原本的 10px 左内边距 */
+		/* "add new interface…": restore cascade's 10px left padding */
 :is(#maincontent, #modal_overlay) .cbi-section-create {
 			padding-left: 10px;
 		}
-		/* ---------------- 16. 2026-12-20 第三轮收尾 ---------------- */
-/* 卡片里只有一段说明文字（如 网络→防火墙→IP 集 的“当前设备正在使用 firewall4。”）：   .cbi-section-descr 自带 14px 下外边距，是压制垂直居中的第二条 margin-bottom，末位时清零 */
+		/* ---------------- 16. third pass, 2026-12-20: wrap-up ---------------- */
+/* a card holding only a description (Network → Firewall → IP sets, "this device is using firewall4."):
+   .cbi-section-descr carries a 14px bottom margin, a second margin-bottom that defeats vertical centring; it is
+   zeroed when last */
 :is(#maincontent, #modal_overlay) .cbi-section > .cbi-section-descr:last-child,:is(#maincontent, #modal_overlay) .cbi-section-node > .cbi-section-descr:last-child {
 			margin-bottom: 0;
 		}
-		/* 行内排版时（父级不是 flex）把开关按文字中线抬起来：   vertical-align:middle 只对到基线+x-height/2，比汉字中线低约 3px；
-		   这条已并入上面的开关骨架块（`vertical-align: -4px`），此处不再重复 */
-		/* 「倒序」这类只有 标签+开关 两段的行（父级是 block）与其它行不一致，开关会左移 10px；   统一成 flex 行并给出与其它行相同的 15px 间隙 */
+		/* inline layout (parent is not flex): vertical-align:middle only reaches the baseline plus half the x-height,
+		   about 3px below the centre of CJK glyphs; this rule is merged into the switch skeleton above
+		   (`vertical-align: -4px`) and is not repeated */
+		/* rows with only a label and a switch (parent is block), such as "reverse order", differ from other rows and the
+   switch shifts 10px left; make it a flex row with the same 15px gap as the others */
 :is(#maincontent, #modal_overlay) div:has(> label + input[type="checkbox"]:last-child) {
 			display: flex;
 			align-items: center;
 			gap: 10px;
 		}
-		/* ============================================================   §17 收口：按钮/下拉/标题卡/侧栏/登录/文字，一轮统一   ============================================================ */
-/* ---- 1. 按钮几何（高 34 / 内距 0 14 / 圆角 btn / 字号 13）已并入 §7 的按钮基类，此处不再重复声明 ---- */
-		/* 卡片标题里的小徽标按钮（隐藏/刷新一类）也归到同一套外观，只是矮一点 */
+		/* ============================================================
+   §17 wrap-up: buttons, dropdowns, title cards, sidebar, login and text in one pass
+   ============================================================ */
+/* ---- 1. button geometry (34 high, 0 14 padding, btn radius, 13px text) is merged into the button base class in
+   §7 and is not redeclared here ---- */
+		/* small badge buttons in card titles (hide / refresh) join the same look, only shorter */
 :is(#maincontent, #modal_overlay) :is(h3, legend, .lm-top, .cbi-map > h2) :is(.btn, .cbi-button, .label) {
 			display: inline-flex;
 			align-items: center;
@@ -2724,7 +2811,7 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 			font-weight: 600;
 			line-height: 1;
 		}
-		/* 保存按钮：实心绿底，文字必须是白色（cascade 的 .btn 文字色把它压成深色了） */
+		/* save button: solid green with white text (cascade's .btn colour pressed it dark) */
 body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-save {
 			color: #fff;
 			text-shadow: none;
@@ -2733,11 +2820,11 @@ body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-act
 			color: rgba(255, 255, 255, 0.85);
 		}
 		
-		/* ---- 2. 标题卡：标题下方那段说明要跟标题同一张白卡 ----
-		   三种描述 DOM 都要补齐「下半圈」：h2 身上是 border-bottom:0 的上半圈，
-		   描述块必须自带左右+底描边、下方圆角、18px 下间距。
-		   原来 .cbi-section-descr 这一支只写了底色和圆角、没写描边（也没下间距），
-		   于是标题卡只剩上半圈框线、还和下一张卡贴在一起（SSH 密钥页）。 */
+		/* ---- 2. title card: the description below the title belongs to the same white card ----
+		   all three description flavours need their lower half: the h2 carries the upper half with border-bottom:0,
+		   and the description block must bring left/right/bottom borders, the bottom radius and an 18px bottom gap.
+		   The .cbi-section-descr branch used to set only background and radius with no border and no bottom gap, so
+		   the title card kept only its upper frame and touched the next card (SSH keys page). */
 :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,:is(#maincontent, #modal_overlay) h2 + .cbi-map-descr {
 			margin: 0 0 18px;
 			padding: 0 20px 14px;
@@ -2747,14 +2834,16 @@ body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-act
 			background: var(--bs-card-bg);
 			color: var(--lm-muted);
 		}
-		/* ---- 3. 下拉列表：选中/hover 一律浅主色，不要深蓝渐变和左边深条 ---- */
+		/* ---- 3. dropdown list: selected and hover use the tinted accent, no dark blue gradient and no dark left bar ---- */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li,:is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[selected],:is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[selected].focus,:is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[selected]:hover {
 			background: transparent;
 			background-image: none;
 			border-left: 0;
 			color: var(--lm-text);
 		}
-		/* 多值选项（如「创建/分配防火墙区域」里的 wan + wan6 两个接口徽标）：   选项行是 flex + nowrap，徽标并排时会顶出弹层右缘。允许换行、允许收缩，   超宽的徽标把内容折到下一行而不是被裁掉 */
+		/* multi-value options (the wan and wan6 badges under "create/assign firewall zone"): the option row is flex +
+	   nowrap and the badges overflow the popup on the right. Allow wrapping and shrinking so an over-wide badge
+	   moves content to the next line instead of being clipped */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li,:is(#maincontent, #modal_overlay) .lm-select-pop > li {
 			flex-wrap: wrap;
 			min-width: 0;
@@ -2766,8 +2855,9 @@ body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-act
 			white-space: normal;
 			overflow-wrap: anywhere;
 		}
-		/* ---- 4. 渐隐提示的加厚与渐变已并入上面那三块（height 30px / 上下 margin -30px），此处不再重复 ---- */
-		/* ---- 5. 侧栏：子项选中时父级也要变色 ---- */
+		/* ---- 4. the thicker fade masks and their gradient are merged into the three blocks above (height 30px, -30px
+   vertical margins) and are not repeated ---- */
+		/* ---- 5. sidebar: the parent changes colour too when a child is selected ---- */
 .lm-group:has(.lm-list a.is-active) > .lm-group-head {
 			color: var(--lm-primary-strong);
 		}
@@ -2779,12 +2869,13 @@ body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-act
 			color: var(--lm-primary-strong);
 			--lm-ico: var(--lm-primary-strong);
 		}
-		/* ---- 6. 登录页：卡片不再被拉伸，保持自身宽度并居中（居中容器已在 §13 登录页） ---- */
+		/* ---- 6. login page: the card is no longer stretched, it keeps its own width and is centred (the centring
+   container is in §13) ---- */
 		body .lm-login .modal.login {
 			flex: 0 0 auto;
 			margin: auto;
 		}
-		/* ---- 7. 文字：颜色加深一号、字号回 13.5，别发灰发小 ---- */
+		/* ---- 7. text: one step darker and back to 13.5px, neither grey nor tiny ---- */
 :is(#maincontent, #modal_overlay) .cbi-value-title,:is(#maincontent, #modal_overlay) .cbi-value > label,:is(#maincontent, #modal_overlay) .cbi-section-node > .cbi-value > .cbi-value-title {
 			color: var(--lm-text);
 			font-size: 13.5px;
@@ -2802,14 +2893,14 @@ body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-act
 		:is(#maincontent, #modal_overlay) .cbi-dropdown > ul > li,body .lm-select-pop > li {
 			font-size: 13.5px;
 		}
-		/* ---- 8. 页头右侧指示器（INBOX / 刷新）排成一行，彼此留 8px 间隔 ---- */
+		/* ---- 8. the indicators on the right of the page header (INBOX / refresh) line up with 8px gaps ---- */
 body .lm-top .lm-top-actions,
 	body .lm-top #indicators {
 			display: flex;
 			align-items: center;
 			gap: 8px;
 		}
-		/* 页头轮询指示器（刷新/正在刷新）保持小胶囊，不做成大按钮 */
+		/* the page header poll indicator (refresh / refreshing) stays a small pill, not a big button */
 body #indicators > span[data-indicator] {
 			display: inline-flex;
 			align-items: center;
@@ -2822,19 +2913,20 @@ body #indicators > span[data-indicator] {
 			font-weight: 600;
 			line-height: 1;
 		}
-		/* ---- 9. 控件宽度回到默认主题口径：min 210 / auto / max 400，不再被内容撑得忽宽忽窄 ---- */
+		/* ---- 9. control widths back to the stock theme: min 210 / auto / max 400, no longer squeezed by content ---- */
 :is(#maincontent, #modal_overlay) .cbi-value-field > :is(input[type="text"], input.cbi-input-text, .cbi-dropdown:not(.btn):not(.cbi-button), .cbi-select) {
 			width: auto;
 			min-width: 210px;
 			max-width: 400px;
 		}
-		/* ---- 10. 所有下拉行 hover 同一件外套 ---- */
+		/* ---- 10. one hover shell for every dropdown row ---- */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li:hover,body .lm-select-pop > li:hover {
 			background: var(--lm-hover);
 			background-image: none;
 			color: var(--lm-text);
 		}
-		/* ---- 11. 保存按钮：全站一个样——白底 + 绿字 + 绿框（对齐默认主题） ---- */
+		/* ---- 11. save button: one look site-wide — white background, green text, green border (matching the stock
+   theme) ---- */
 body .cbi-button-save,body .cbi-button-save.important,body .btn.cbi-button-save,body .cbi-button-positive,body .btn.cbi-button-positive,:is(#maincontent, #modal_overlay) .cbi-page-actions :is(.btn, .cbi-button):is(.cbi-button-save, .cbi-button-positive) {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2851,12 +2943,12 @@ body .cbi-button-save,body .cbi-button-save.important,body .btn.cbi-button-save,
 			border-color: var(--bs-success);
 			color: var(--bs-success-text-emphasis);
 		}
-		/* ---- 12. 下拉控件（未展开）hover 统一：主色边框 + 外圈光晕，和聚焦态一套 ---- */
+		/* ---- 12. collapsed dropdown hover: accent border plus outer glow, the same set as the focus state ---- */
 :is(#maincontent, #modal_overlay) .cbi-dropdown:not(.btn):not(.cbi-button):not([open]):hover,:is(#maincontent, #modal_overlay) .cbi-select:hover,:is(#maincontent, #modal_overlay) .lm-select:hover,:is(#maincontent, #modal_overlay) select:hover {
 			border-color: var(--lm-primary);
 			box-shadow: 0 0 0 3px var(--lm-ring);
 		}
-		/* ---- 13. 下拉列表行 hover：连 label/checkbox 那一层也一起吃这套底色 ---- */
+		/* ---- 13. dropdown row hover: the label/checkbox layer takes the same background ---- */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li > label,:is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li > span {
 			background: transparent;
 		}
@@ -2864,7 +2956,10 @@ body .cbi-button-save,body .cbi-button-save.important,body .btn.cbi-button-save,
 			background: transparent;
 			color: var(--lm-text);
 		}
-		/* ============================================================   §18 按钮口径改为「默认主题那一套」：   主操作 实心主色白字 / 保存-启用 绿字绿框 / 重置-删除 红字红框 /   其它动作 蓝字蓝框 / 中性 灰字灰框，一律白底描边   ============================================================ */
+		/* ============================================================
+   §18: button rules follow the stock theme — primary actions solid accent with white text, save/enable green on
+   white, reset/delete red on white, other actions blue on white, neutral grey on white, all outlined
+   ============================================================ */
 :is(#maincontent, #modal_overlay) .btn,:is(#maincontent, #modal_overlay) .cbi-button {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2879,7 +2974,7 @@ body .cbi-button-save,body .cbi-button-save.important,body .btn.cbi-button-save,
 			border-color: var(--lm-muted);
 			color: var(--lm-text);
 		}
-		/* 保存 / 启用：绿字绿框 */
+		/* save / enable: green text and border */
 body :is(#maincontent, #modal_overlay) .cbi-button-save,body :is(#maincontent, #modal_overlay) .cbi-button-positive,body :is(#maincontent, #modal_overlay) .cbi-button-fieldadd,body :is(#maincontent, #modal_overlay) .cbi-button-add {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2891,7 +2986,7 @@ body :is(#maincontent, #modal_overlay) .cbi-button-save,body :is(#maincontent, #
 			border-color: var(--bs-success);
 			color: var(--bs-success-text-emphasis);
 		}
-		/* 重置 / 删除 / 禁用：红字红框 */
+		/* reset / delete / disable: red text and border */
 body :is(#maincontent, #modal_overlay) :is(.cbi-button-reset, .cbi-button-negative, .cbi-button-remove, .cbi-button-disabled, .cbi-section-remove .cbi-button, .btn.danger, .btn.error) {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2903,7 +2998,8 @@ body :is(#maincontent, #modal_overlay) :is(.cbi-button-reset, .cbi-button-negati
 			border-color: var(--bs-danger);
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* 动作类（启动/重启/重新加载/配置/链接）：蓝字蓝框；「添加」按上游语义归绿，见上一条 */
+		/* actions (start/restart/reload/configure/link): blue text and border; "add" is green by upstream semantics,
+   see above */
 body :is(#maincontent, #modal_overlay) :is(.cbi-button-action, .cbi-button-reload, .cbi-button-apply, .cbi-button-edit, .cbi-button-link) {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2915,7 +3011,8 @@ body :is(#maincontent, #modal_overlay) :is(.cbi-button-action, .cbi-button-reloa
 			border-color: var(--bs-primary);
 			color: var(--lm-primary-strong);
 		}
-		/* 页面主操作「保存并应用 / 保存并应用（强制）」：实心主色 + on-primary 字（暗色为深字，与顶栏指示器同一令牌） */
+		/* page primary actions "Save & Apply / Save & Apply (force)": solid accent with on-primary text (dark text in
+   dark mode, the same token as the topbar indicator) */
 body :is(#maincontent, #modal_overlay) :is(.cbi-button-apply, .cbi-button-apply.important, .cbi-button-apply.important:hover) {
 			background: var(--lm-primary);
 			background-image: none;
@@ -2927,7 +3024,7 @@ body :is(#maincontent, #modal_overlay) :is(.cbi-button-apply, .cbi-button-apply.
 			border-color: var(--primary-color-medium);
 			color: var(--on-primary-color);
 		}
-		/* ---- 19. 修正：保存按钮旧规则特异性更高，这里按同形态压过去 ---- */
+		/* ---- 19. fix: the old save rule had higher specificity, this overrides it in the same shape ---- */
 body :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-save,body :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-positive {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2939,7 +3036,7 @@ body :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-
 			border-color: var(--bs-success);
 			color: var(--bs-success-text-emphasis);
 		}
-		/* 正文/表格里的 apply（同步时间、一键配置之类）保持蓝字蓝框白底 */
+		/* apply buttons in body copy and tables (sync time, one-click setup) keep blue text, blue border, white background */
 body :is(#maincontent, #modal_overlay) :is(.cbi-value-field, .cbi-section-actions, .cbi-section-node) .cbi-button.cbi-button-apply {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2951,7 +3048,8 @@ body :is(#maincontent, #modal_overlay) :is(.cbi-value-field, .cbi-section-action
 			border-color: var(--bs-primary);
 			color: var(--lm-primary-strong);
 		}
-		/* ---- 20. 补全：本地启动脚本的按钮是 .btn.cbi-button-save（没有 .btn.cbi-button 双类），按两种形态都覆盖 ---- */
+		/* ---- 20. completion: local startup script buttons are .btn.cbi-button-save (no .btn.cbi-button pair), so both
+   shapes are covered ---- */
 body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-save,body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-positive {
 			background: var(--lm-btn-bg);
 			background-image: none;
@@ -2974,11 +3072,12 @@ body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-save,bo
 			border-color: var(--bs-danger);
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* ---- 21. 表单单值里的下拉 ----   自带裁切、又不在 §18「下拉展开提层族」里的剩下这一个（没有毛玻璃，只需放开 overflow） */
+		/* ---- 21. dropdown inside a single form value ----
+   the remaining one that clips and is not in the §18 lift family (no glass, only overflow needs releasing) */
 :is(#maincontent, #modal_overlay) .cbi-value:has(.cbi-dropdown[open]) {
 			overflow: visible;
 		}
-		/* 表格里的按钮型下拉，弹层要压在下面的卡片之上 */
+		/* dropdown-style buttons in tables must lift their popup above the card below */
 :is(#maincontent, #modal_overlay) table.table .cbi-dropdown[open] {
 			z-index: 900;
 		}
@@ -2986,7 +3085,8 @@ body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-save,bo
 			z-index: 901;
 			box-shadow: 0 14px 30px rgba(22, 34, 60, 0.14);
 		}
-		/* ---- 22. 下拉选项的键盘焦点不再是 cascade 那圈琥珀色，改成本主题的浅蓝/主色 ---- */
+		/* ---- 22. keyboard focus on dropdown options is no longer cascade's amber ring but the theme's light blue /
+   accent ---- */
 :is(#maincontent, #modal_overlay) .cbi-dropdown > ul.dropdown > li:focus,:is(#maincontent, #modal_overlay) .cbi-dropdown > ul.dropdown > li:focus-visible,:is(#maincontent, #modal_overlay) .cbi-dropdown > ul.dropdown > li > *:focus {
 			outline: none;
 			box-shadow: none;
@@ -3000,9 +3100,11 @@ body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-save,bo
 			color: var(--lm-text);
 			outline: none;
 		}
-		/* ---- 23. 选中项：加粗对单选/多选都生效；底色与文字色只给单选（多选靠复选框表示，保持透明） ----
-		   原有一条 `body .cbi-dropdown[open] … li[selected]` 的旧前缀规则已并入这里：它的底色/文字色
-		   在内容区一直被本组（带 id 前缀「所有条目透明」那条）压掉，实际只贡献了「多选也加粗」这一条 */
+		/* ---- 23. selected items: bold applies to both single and multi select; background and text colour only to
+		   single select (multi select is conveyed by the checkbox and stays transparent) ----
+		   an old `body .cbi-dropdown[open] … li[selected]` prefixed rule merged into this one: its background and
+		   text colour were always overridden in the content area by this group (the "all entries transparent" rule
+		   with the id prefix), so all it contributed was "multi select is bold too" */
 body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[selected] {
 			font-weight: 600;
 		}
@@ -3017,7 +3119,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 		body :is(#maincontent, #modal_overlay) .cbi-dropdown[open]:not(.multiple) > ul.dropdown > li[selected]::after {
 			content: none;
 		}
-		/* ---- 24. 标题保留深墨色，正文/标签/描述/页签/菜单统一 #333333 ---- */
+		/* ---- 24. headings keep the dark ink; body text, labels, descriptions, tabs and menus all become #333333 ---- */
 :root {
 			--lm-heading: #16202e;
 		}
@@ -3027,7 +3129,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 		body :is(h1, h2, h3, h4, h5, h6, legend),body :is(#maincontent, #modal_overlay) :is(h1, h2, h3, h4, h5, h6, legend),body .lm-card-title,body .cbi-map > h2,body .cbi-section > h3,#maincontent :is(h1, h2, h3, h4, h5, h6, legend),#modal_overlay :is(h1, h2, h3, h4, h5, h6, legend) {
 			color: var(--lm-heading) !important;
 		}
-		/* 页签（含未选中）、字段标签、说明、旁注统一到 #333333 */
+		/* tabs (including unselected), field labels, descriptions and notes all become #333333 */
 :is(#maincontent, #modal_overlay) :is(.tabs, .cbi-tabmenu, .lm-tablist) > li > a {
 			color: var(--lm-tab-fg);
 		}
@@ -3037,15 +3139,18 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 		:is(#maincontent, #modal_overlay) :is(.cbi-value, .cbi-section-node) label,:is(#maincontent, #modal_overlay) .cbi-value-title,:is(#maincontent, #modal_overlay) :is(.cbi-value-description, .cbi-section-descr, .cbi-map-descr),:is(#maincontent, #modal_overlay) table :is(td, th) {
 			color: var(--lm-text);
 		}
-		/* 品牌副标这类弱化文字：从 #333 向白提亮到 30% 灰阶 */
-		/* 品牌副标题的 `color: var(--lm-faint)` 在品牌块里已经写过，这里不再用 body 前缀压一次 */
-		/* ---- 25. 标题色（独立选择器，兜住 modal 里的标题） ---- */
+		/* muted text such as the brand subtitle: lifted from #333 towards white to a 30% grey */
+		/* the brand subtitle's `color: var(--lm-faint)` is already set in the brand block, no second body-prefixed
+   override here */
+		/* ---- 25. heading colour (own selector so headings inside modals are covered too) ---- */
 #maincontent :is(h1, h2, h3, h4, h5, h6, legend), #modal_overlay :is(h1, h2, h3, h4, h5, h6, legend), body .lm-brand strong, body .lm-top h1 {
 			color: var(--lm-heading) !important;
 		}
-		/* ---------- 操作条「保存并应用」配色（唯一权威块，合并了原先 §8/§18/§19/§26/§27/§28 六处重复） ----------
-   实心主色 + 白字，亮暗一致；暗色另加主色投影与稍重字重。下拉式按钮的内层标签/箭头透明，
-   靠白色分隔线分栏。存一根线：改这里的颜色就改这一块，别再加 body 前缀去压它 */
+		/* ---------- action bar "Save & Apply" colours (single authority, merged from six earlier duplicates in
+   §8/§18/§19/§26/§27/§28) ----------
+   solid accent with white text, identical in light and dark; dark mode adds an accent shadow and a slightly heavier
+   weight. The inner label and arrow of the dropdown form are transparent and split by a white divider.
+   One line to keep: change colours here and nowhere else, never add a body prefix to override it */
 :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-apply,
 :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-apply.important,
 :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-dropdown.cbi-button-apply {
@@ -3091,9 +3196,15 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 	box-shadow: 0 6px 20px -10px rgba(47, 116, 240, 0.95);
 }
 
-/* ---------------- 30. 宽表拆行卡片（照默认主题 mobile.css 的做法） ----------------   默认 bootstrap 主题在窄屏加载 mobile.css，把 .table 改成 flex 容器、.tr 改 flex-wrap 行，   每个单元格用 data-title 当行内标题、按 50% 两列排，操作列整行 —— 这里沿用同一套结构，   只把外观换成本主题的圆角卡片语言，不做横向滚动、不隐藏列。   断点取 1200px：侧栏 264 + 内容留白之后，内容区不足约 870px；   在线主机（9 列）、防火墙通信规则（10 列这类）在这个宽度里怎么折行都挤，直接走卡片。 */
+/* ---------------- 30. wide tables split into row cards (following the stock theme's mobile.css) ----------------
+   the stock bootstrap theme loads mobile.css on narrow screens and turns .table into a flex container and .tr into
+   flex-wrap rows, each cell using data-title as its inline label in two 50% columns with the action column on its
+   own line. The same structure is reused here with the theme's rounded-card language: no horizontal scrolling and no
+   hidden columns.
+   The breakpoint is 1200px: after 264px of sidebar and the content padding the content area is under ~870px, and
+   online hosts (9 columns) or firewall rules (10 columns) are cramped however they wrap, so they become cards. */
 @media (max-width: 767px) {
-			/* 外层表格退成透明容器，圆角边框交给每一行 */
+			/* the outer table becomes a transparent container, the rounded border belongs to each row */
 	:is(#maincontent, #modal_overlay) .table {
 				display: block;
 				width: 100%;
@@ -3104,16 +3215,17 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				background: transparent;
 				overflow: visible;
 			}
-			/* 真表格（<table>）里 tbody/thead 仍是 table-row-group，	   里面的 .tr 会被装进匿名表格盒、宽度缩成内容那么宽（「尚无任何配置」那种小方块）。 */
+			/* inside a real <table> tbody/thead stay table-row-groups, so .tr is wrapped in an anonymous table box and shrinks
+	   to its content (the small "no configuration yet" block) */
 	:is(#maincontent, #modal_overlay) .table > tbody,	:is(#maincontent, #modal_overlay) .table > thead,	:is(#maincontent, #modal_overlay) .table > tfoot {
 				display: block;
 				width: 100%;
 			}
-			/* 表头/说明行在窄屏没有意义：每个值已经自带标签 */
+			/* header and description rows make no sense on narrow screens: every value already carries its own label */
 	:is(#maincontent, #modal_overlay) .table .tr.lm-th,	:is(#maincontent, #modal_overlay) .table .tr.table-titles,	:is(#maincontent, #modal_overlay) .table .tr.cbi-section-table-titles,	:is(#maincontent, #modal_overlay) .table .tr.cbi-section-table-descr {
 				display: none;
 			}
-			/* 一行数据 = 一张卡 */
+			/* one data row = one card */
 	:is(#maincontent, #modal_overlay) .table .tr {
 				display: flex;
 				flex-direction: row;
@@ -3127,14 +3239,14 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				border-radius: var(--lm-radius-sm);
 				background: var(--lm-surface);
 			}
-			/* 窄屏下隔行底色会让每张卡深浅不一，统一回卡片底色 */
+			/* zebra backgrounds would make cards differ in shade on narrow screens, so they all use the card background */
 	:is(#maincontent, #modal_overlay) .table .tr.cbi-rowstyle-2,	:is(#maincontent, #modal_overlay) .table.lm-noalt .tr:nth-child(even) {
 				background: var(--lm-surface);
 			}
 			:is(#maincontent, #modal_overlay) .table .tr:hover > .td {
 				background: transparent;
 			}
-			/* 单元格：默认两列 */
+			/* cell: two columns by default */
 	:is(#maincontent, #modal_overlay) .table .tr > .td {
 				flex: 1 1 calc(50% - 7px);
 				min-width: 0;
@@ -3145,7 +3257,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				white-space: normal;
 				overflow-wrap: anywhere;
 			}
-			/* data-title 生成的字段名 */
+			/* field name generated from data-title */
 	:is(#maincontent, #modal_overlay) .table .tr > .td[data-title]::before {
 				content: attr(data-title);
 				display: block;
@@ -3157,7 +3269,9 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				letter-spacing: 0;
 				text-transform: none;
 			}
-			/* 行内操作（编辑 / 删除 / 启用 / 停止…）独占一行，靠右；默认主题即靠 text-align:right，	   这里把内层容器改成可换行的 flex，窄屏按钮多了会往下折而不是被切掉 */
+			/* inline actions (edit / delete / enable / stop…) take their own right-aligned line; the stock theme uses
+	   text-align:right, here the inner container becomes a wrapping flex so extra buttons drop to the next line
+	   instead of being cut off */
 	:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-actions {
 				flex: 1 1 100%;
 				display: block;
@@ -3177,7 +3291,8 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-actions > div > * {
 				margin: 0;
 			}
-			/* 有的页面操作按钮直接挂在操作格上（软件包「移除…」没有内层 div），	   按钮是块级 flex 时会被拉成整格宽：这里退回自身的宽度，靠右排 */
+			/* some pages attach action buttons directly to the action cell (package "remove…" has no inner div) and a
+	   block-level flex button would be stretched to the cell width: it falls back to its own width, right-aligned */
 	:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-actions > :is(.btn, .cbi-button) {
 				display: inline-flex;
 				align-items: center;
@@ -3186,7 +3301,9 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				width: auto;
 				margin: 0;
 			}
-			/* 「尚无任何配置」这类占位行只有一格：独占一行、文字左对齐并垂直居中。	   桌面的占位行是绝对定位贴底，卡片化后必须回到 static，否则整格脱离卡流行 */
+			/* the placeholder row ("no configuration yet") has a single cell: one line, left-aligned text, vertically
+	   centred. On desktop the placeholder is absolutely positioned at the bottom and must return to static in card
+	   mode, otherwise the cell leaves the row flow */
 	:is(#maincontent, #modal_overlay) .table .tr.placeholder > .td {
 				position: static;
 				
@@ -3198,8 +3315,11 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				line-height: normal;
 				text-align: left;
 			}
-			/* cascade 给 em 设了 3 倍行高（40.5px），字在行盒里视觉重心偏下；	   行高压回 1.5 倍，flex 居中后才是想要的垂直居中 */
-			/* 防火墙「区域」：源区域/输入/出站/区域转发/伪装/操作各自一行，	   左右并排时徽标与下拉都只剩半格，读起来更乱。	   注意 data-page 挂在 body 上，用 :is(#maincontent) 做前缀永远匹配不到 */
+			/* cascade sets a triple line height on em (40.5px) and the glyph sits low in the line box; back to 1.5 so flex
+	   centring really centres */
+			/* firewall zones: source zone, input, output, forward, masquerade and actions each get a row; side by side the
+	   badges and dropdowns only get half a cell and read worse.
+	   Note that data-page is on body, so an :is(#maincontent) prefix never matches */
 	body[data-page="admin-network-firewall-zones"] :is(#maincontent, #modal_overlay) .table .tr > .td {
 				flex: 1 1 100%;
 			}
@@ -3212,7 +3332,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-actions::before {
 				content: none;
 			}
-			/* 状态页“系统”三列卡、接口页 ifacebox 各自保持原有列宽比例 */
+			/* the three-column "system" card on the status page and the interface page's ifacebox keep their column ratios */
 	:is(#maincontent, #modal_overlay) .table .tr > .td[width="33%"] {
 				flex: 1 1 calc(33.333% - 10px);
 			}
@@ -3222,12 +3342,15 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			body[data-page="admin-network-network"] :is(#maincontent, #modal_overlay) .table .tr > .td[data-name="_ifacestat"],	body[data-page="admin-network-wireless"] :is(#maincontent, #modal_overlay) .table .tr > .td[data-name="_stat"] {
 				flex: 1 1 57%;
 			}
-			/* cascade 给 .ifacebox 加了 margin-left:10px，卡片化后它和右边/下面那列文字	   就差出 10px，看着像没对齐；窄屏里贴回内容列左缘 */
+			/* cascade adds margin-left:10px to .ifacebox, which in card mode misaligns it by 10px from the text column on the
+	   right and below; narrow screens pull it back to the content edge */
 	:is(#maincontent, #modal_overlay) .table .tr > .td > .ifacebox {
 				margin-left: 0;
 				text-align: left;
 			}
-			/* 表格内控件拉满所在列宽度；行内操作按钮保持自适应，不撑满。	   下拉既可能是原生 select，也可能是本主题包出来的 .lm-select；后者的宽度是 nubesca.js	   写死在行内 style 上的（换皮时按原 select 宽度钉死），所以这里必须 !important 盖回去。 */
+			/* controls inside a table fill their column; inline action buttons stay auto-sized. The dropdown may be a native
+	   select or the theme's .lm-select, whose width nubesca.js pins inline to the original select width, so
+	   !important is required here */
 	:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-value-field :is(select, .cbi-dropdown, .cbi-select, .control-group, input[type="text"], input[type="password"]) {
 				width: 100%;
 				min-width: 0;
@@ -3238,7 +3361,8 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				min-width: 0 !important;
 				max-width: none !important;
 			}
-			/* 单元格里塞了多行文本框的（如「软件包仓库公钥」的名称/密钥）：	   左右两列会把密钥框挤到只剩一半，整行竖排更好读 —— 名称一行、密钥一行、操作一行 */
+			/* cells holding a textarea (package repository key name and key): two columns squeeze the key box to half, so a
+	   vertical layout reads better — name, key, actions each on its own line */
 	:is(#maincontent, #modal_overlay) .table .tr.lm-hasta > .td {
 				flex: 1 1 100%;
 			}
@@ -3247,7 +3371,14 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				min-height: 96px;
 			}
 		}
-		/* ---------------- 30b. 两列键值表：窄屏不拆卡，保持与 PC 一致 ----------------   上一节把「所有」表格在 ≤1200 都拆成一行一框，但 状态→系统 / 内存 这类   只有「名称 | 值」两列的键值表拆开后和桌面观感完全脱节（桌面是一整张圆角表、   行间一条分隔线）。这里的判据是**整张表没有任何第 3 个 .td**：   带操作列、带多列数据的宽表仍然是卡片（在线主机、DHCP 租约、防火墙规则、接口列表…）。   判据写成「有第 2 个 .td 且没有第 3 个」：单格表（「尚无任何配置」占位行、   静态地址那种整行容器）不算键值表，仍旧走卡片。:not(:has(...)) 会额外带   2 个类权重，足以压过上一节同家族规则。 */
+		/* ---------------- 30b. two-column key/value tables: no cards on narrow screens, same as desktop ----------------
+   the previous section turns every table into row cards at ≤1200, but key/value tables such as Status → System /
+   Memory have only two columns (name | value) and look nothing like desktop once split (desktop shows one rounded
+   table with a divider between rows). The predicate is that the whole table has no third .td: wide tables with an
+   action column or multi-column data still become cards (online hosts, DHCP leases, firewall rules, interface lists…).
+   Written as "has a second .td and no third": single-cell tables (the placeholder row, the static-address whole-row
+   container) are not key/value tables and still become cards. :not(:has(...)) brings two extra class weights, enough
+   to beat the previous section's rules of the same family. */
 @media (max-width: 767px) {
 			:is(#maincontent, #modal_overlay) .table.lm-kv {
 				display: table;
@@ -3287,11 +3418,12 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			:is(#maincontent, #modal_overlay) .table.lm-kv .tr:first-child > .td {
 				border-top: 0;
 			}
-			/* 万一这类两列表带了一行表头（个别 cbi-section-table 会），窄屏仍按之前的做法不显示：	   值列自身已经带名称，多一行表头反而更挤 */
+			/* should such a two-column table carry a header row (a few cbi-section-tables do), narrow screens keep hiding it as
+	   before: the value column already carries its label and a header row only crowds it */
 	:is(#maincontent, #modal_overlay) .table.lm-kv .tr:has(> .th) {
 				display: none;
 			}
-			/* 隔行变色与 hover 沿用桌面口径，上一节把它们统一成了卡片底色 */
+			/* zebra and hover follow the desktop rules, which the previous section had flattened to the card background */
 	:is(#maincontent, #modal_overlay) .table.lm-kv .tr.cbi-rowstyle-2 {
 				background: var(--lm-row-alt);
 			}
@@ -3301,7 +3433,9 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			:is(#maincontent, #modal_overlay) .table.lm-kv .tr > .td[data-title]::before {
 				content: none;
 			}
-			/* 手机上按 PC 的 33% 分栏，名称列只剩 80px 内容宽，「CPU 使用率（%）」会被折成	   「CPU 使用率」/「（%）」两行。窄屏改成「名称列收缩到刚好放下、值列吃掉剩余」，	   名称不再折行，值列反而比 33% 更宽 */
+			/* on a phone the desktop 33% split leaves the name column about 80px wide and "CPU usage (%)" wraps into "CPU
+	   usage" / "(%)". On narrow screens the name column shrinks to fit and the value column takes the rest, so names no
+	   longer wrap and the value column is wider than 33% */
 	@media (max-width: 600px) {
 				:is(#maincontent, #modal_overlay) .table.lm-kv .tr > .td:first-child {
 					width: 1%;
@@ -3309,12 +3443,16 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				}
 			}
 		}
-		/* ---------------- 31. 移动端收口：页签、筛选行、弹层、图标按钮 ----------------   这一节只做窄屏下「不要错位、不要溢出」的收口，按钮外观一律沿用 PC 端口径。 */
-/* LuCI 的多页签视图靠 [data-tab-active] 控制显隐（cascade 用 height:0 藏），   但本主题给 .cbi-section 加了内边距和边框，藏起来的页签会留下一条 28px 的空壳，   在实时带宽这类页面里每点一个接口就往下顶一截。这里直接不渲染。 */
+		/* ---------------- 31. mobile wrap-up: tabs, filter rows, popups, icon buttons ----------------
+   this section only prevents misalignment and overflow on narrow screens; button looks follow desktop. */
+/* LuCI's multi-tab views toggle visibility through [data-tab-active] (cascade hides with height:0), but this theme
+   gives .cbi-section padding and a border, so a hidden tab leaves a 28px shell that pushes the page down a step on
+   every interface click (realtime bandwidth). Hidden tabs are simply not rendered. */
 :is(#maincontent, #modal_overlay) [data-tab-title]:not([data-tab-active="true"]) {
 			display: none !important;
 		}
-		/* 行内拖拽手柄「☰」：cascade 给它写了行内 display:inline-block，   配合本主题 34px 的按钮高度会显得偏下，这里改回 flex 居中 */
+		/* the inline drag handle ☰: cascade gives it an inline display:inline-block which sits low against the theme's 34px
+   buttons; back to flex centring */
 :is(#maincontent, #modal_overlay) .cbi-button.drag-handle {
 			display: inline-flex !important;
 			align-items: center;
@@ -3324,19 +3462,26 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			line-height: 1;
 			font-size: 14px;
 		}
-		/* 接口列表的状态列里有 IPv6-PD 这类超长且没有空格的串，桌面宽度下也会顶破单元格，   被表格的圆角 overflow:hidden 裁掉；允许在任意字符处折行 */
+		/* the interface list's status column can hold long unbroken strings such as IPv6-PD that overflow the cell even on
+   desktop and get clipped by the table's rounded overflow:hidden; allow breaking anywhere */
 :is(#maincontent, #modal_overlay) .cbi-section-table .td[data-name="_ifacestat"],:is(#maincontent, #modal_overlay) .cbi-section-table .td[data-name="_stat"] {
 			overflow-wrap: anywhere;
 			word-break: break-word;
 		}
-		/* 宽表（在线主机、DHCP 租约、防火墙规则…）在桌面宽度下也会因为单元格 min-content   撑得比卡片还宽，被 .table 的圆角 overflow:hidden 裁掉右边几列。   所有表格单元格一律允许在任意字符处折行，列宽就能收进卡片，不再被裁 */
+		/* wide tables (online hosts, DHCP leases, firewall rules…) can be wider than the card on desktop because a cell's
+   min-content exceeds it, and .table's rounded overflow:hidden clips the right columns. All table cells may break
+   anywhere, so columns fit inside the card and are never clipped */
 :is(#maincontent, #modal_overlay) .table :is(.td, .th, th, td) {
 			overflow-wrap: anywhere;
 			word-break: break-word;
 			white-space: normal;
 		}
 		@media (max-width: 900px) {
-			/* 系统日志 / 内核日志这类「排除 + 开关 + 标签 + 控件」的筛选行：	   LuCI 里是一串行内元素，中文标签宽度不一致，换行后开关就横竖都对不齐	   （内核日志还有 排除/介于/和、排除/默认/及以上、倒序、排除/包含 四种组合）。	   统一成 flex 行：行首标签固定 44px 宽，于是所有开关都从同一 x 起，	   后面的标签与控件按剩余宽度自然换行 */
+			/* filter rows such as system log / kernel log ("exclude + switch + label + control"): in LuCI they are a run of
+	   inline elements and CJK labels have different widths, so the switches never line up after wrapping (kernel log
+	   adds exclude/between/and, exclude/default/and above, reverse, exclude/contains). Unified into a flex row with a
+	   fixed 44px label at the start, so every switch starts at the same x and the remaining labels and controls wrap
+	   naturally */
 	:is(#maincontent, #modal_overlay) .cbi-section > div:has(> input.cbi-input-checkbox) {
 				display: flex;
 				flex-wrap: wrap;
@@ -3355,7 +3500,9 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				flex: 0 0 auto;
 				margin: 0 !important;
 			}
-			/* 内核日志的「介于 / 和」时间区间：两个数字框加标签一行放不下，	   会变成「和：」卡在行尾、输入框单独掉到下一行。改成 4 列网格，	   第二行从「介于」那一列起排，「和：」正好对齐「介于：」 */
+			/* the kernel log's between/and time range: two number boxes plus a label do not fit on one line and "and:" ends up
+	   at the end of the line with the input on the next. A four-column grid puts the second row under "between" so
+	   "and:" aligns with "between:" */
 	:is(#maincontent, #modal_overlay) .cbi-section > div:has(> #logFromTime) {
 				display: grid;
 				grid-template-columns: 44px 38px auto minmax(0, 1fr);
@@ -3376,7 +3523,10 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				max-width: 200px;
 				margin: 0 !important;
 			}
-			/* LuCI 自带的 cbi-dropdown 弹层是绝对定位、宽度随内容，	   窄屏里会从按钮左侧错出去、还常常宽出屏幕：统一贴齐按钮左缘并允许换行。	   弹层绝对定位的参照物必须是按钮本身 —— 一旦 .cbi-dropdown 变成 static，	   left:0 就会落到卡片甚至页面上，弹层整体左移（真机上就是这么错的） */
+			/* LuCI's own cbi-dropdown popup is absolutely positioned and content-sized, drifting left of the button and often
+	   off screen on narrow screens: it is aligned to the button's left edge and allowed to wrap. The positioning
+	   reference must be the button itself — once .cbi-dropdown becomes static, left:0 resolves against the card or even
+	   the page and the popup shifts left (this is what happened on a real device) */
 	:is(#maincontent, #modal_overlay) .cbi-dropdown:not(.btn):not(.cbi-button) {
 				position: relative;
 			}
@@ -3388,9 +3538,10 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				max-width: calc(100vw - 24px);
 				box-sizing: border-box;
 			}
-			/* 弹层条目的换行（white-space:normal / overflow-wrap:anywhere）已由 §44 权威块无条件给，
-			   这里不再重复；本档只保留「弹层贴齐按钮左缘」与单选框浮层的宽度上限 */
-			/* 本主题换皮的单选弹层：文字太长时换行，不要一律省略号 */
+			/* wrapping inside popup items (white-space:normal / overflow-wrap:anywhere) is given unconditionally by the §44
+			   authority and not repeated here; this section only keeps "popup aligns with the button's left edge" and the
+			   width cap of the radio popup */
+			/* the radio popup reskinned by this theme: wrap long text instead of always truncating with an ellipsis */
 	body .lm-select-pop {
 				max-width: calc(100vw - 16px);
 			}
@@ -3400,15 +3551,21 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				text-overflow: clip;
 			}
 		}
-		/* ---------------- 32. 移动端收尾（2026-12-21） ----------------   断点统一为 600 / 900 / 1200 三档：     ≤1200 → 宽表拆行卡片（§30）     ≤900  → 抽屉模式：汉堡 + 侧栏滑出、字段控件整行、触摸目标 ≥40px     ≤600  → 手机：字号抬一档、弹窗改底部全屏 sheet   抽屉的手势/滚动锁在 nubesca.js 里（左缘右滑打开、抽屉上左滑关闭）。 */
+		/* ---------------- 32. mobile finish (2026-12-21) ----------------
+   breakpoints are 600 / 900 / 1200:
+     ≤1200 → wide tables become row cards (§30)
+     ≤900  → drawer mode: burger plus sliding sidebar, full-width fields, touch targets ≥40px
+     ≤600  → phone: one step larger type, modals become bottom sheets
+   Drawer gestures and the scroll lock live in nubesca.js (swipe from the left edge to open, swipe left on the drawer
+   to close). */
 @media (max-width: 1199px) {
-			/* 抽屉宽度跟着视口走，窄机身也不会占满整屏 */
+			/* the drawer width follows the viewport so it never fills a narrow phone */
 	.lm-side {
 				width: min(84vw, 304px);
-				/* 全面屏底部横条 / 浏览器工具条会盖住底栏，把安全区让出来 */
+				/* the home indicator / browser toolbar covers the bottom bar, so the safe area is left free */
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 			}
-			/* 抽屉打开时背景不跟着滚（nubesca.js 同时把 html 的 overflow 锁掉） */
+			/* the background does not scroll while the drawer is open (nubesca.js also locks overflow on html) */
 	body.lm-nav-open {
 				overscroll-behavior: none;
 			}
@@ -3416,14 +3573,16 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				overscroll-behavior: contain;
 				-webkit-overflow-scrolling: touch;
 			}
-			/* 抽屉里每一行菜单都是 ≥44px 的触摸目标。	   底部工具条**不**套这条：硬给 44px 会把 26px 的分段开关和 32px 的图标按钮	   拉成「高瘦条」，滑块也和图标错位，所以下面按等比另行放大 */
+			/* every menu row in the drawer is a ≥44px touch target. The footer toolbar does **not** get this rule: forcing
+	   44px would stretch the 26px segmented switch and the 32px icon buttons into tall thin bars and misalign the thumb
+	   and the icons, so it scales proportionally below */
 	.lm-side .lm-group-head,	.lm-nav a {
 				min-height: 44px;
 			}
-			/* 底部工具条：分段开关 40px 高、每格 34px，滑块同步 34px（位移 34 / 68） */
+			/* footer toolbar: 40px segmented switch, 34px per cell, thumb 34px (offsets 34 / 68) */
 	.lm-side-foot .lm-modeswitch {
 				height: 42px;
-				/* 3 + 34 + 3 + 两侧 1px 边框 */
+				/* 3 + 34 + 3 + 1px borders on both sides */
 		min-height: 0;
 				padding: 3px;
 				border-radius: var(--lm-radius-sm);
@@ -3455,21 +3614,23 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			.lm-nav a {
 				padding-block: 10px;
 			}
-			/* 字段：宽度沿用默认主题（input/select 210、dynlist 210~400），这里只抬高度到 40px，
-			   手指点得到。注意 LuCI 常把控件包一层匿名 div（.cbi-value-field > div > .lm-select-wrap），
-			   所以用后代选择器，不能只写直接子元素 */
+			/* fields: widths stay as in the stock theme (input/select 210, dynlist 210~400) and only the height goes to 40px so
+			   fingers can hit it. LuCI often wraps controls in an anonymous div
+			   (.cbi-value-field > div > .lm-select-wrap), so a descendant selector is required, not a direct child */
 			:is(#maincontent, #modal_overlay) .cbi-value-field :is(		input:not([type="checkbox"]):not([type="radio"]),		select,		.cbi-dropdown,		.lm-select	) {
 				min-height: 40px;
 			}
-			/* 下拉外壳是定高的，得跟着字段一起抬到 40，否则原生 select 40、外壳 36 会对不上 */
+			/* the dropdown shell has a fixed height and must rise to 40 with the field, otherwise the native select is 40 and the
+   shell 36 */
 			:is(#maincontent, #modal_overlay) .lm-select-wrap {
 				height: 40px;
 			}
-			/* 按钮统一 40px 高（原来 34px，手机上偏小） */
+			/* buttons are 40px high (they were 34px, too small on a phone) */
 	:is(#maincontent, #modal_overlay) :is(.cbi-button, .btn) {
 				min-height: 40px;
 			}
-			/* 行内操作按钮（接口页的 重启/停止/编辑/删除）压着一条 28px 的高优先级规则，	   这里同权重覆盖，并允许换行：390px 宽放不下四个 */
+			/* inline action buttons (restart/stop/edit/delete on the interface page) are pinned by a 28px high-specificity rule;
+	   override it at equal weight and allow wrapping, because four do not fit in 390px */
 	:is(#maincontent, #modal_overlay) .cbi-section-actions {
 				white-space: normal;
 			}
@@ -3478,7 +3639,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				padding: 6px 10px;
 				font-size: 12.5px;
 			}
-			/* 行内复选框/开关：整行可点 */
+			/* inline checkbox/switch: the whole row is clickable */
 	:is(#maincontent, #modal_overlay) .cbi-value-field > :is(label, .cbi-checkbox) {
 				display: flex;
 				align-items: center;
@@ -3487,7 +3648,8 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			}
 		}
 		@media (max-width: 600px) {
-			/* 字号：控件正文 13 → 14（手机上 13 偏小），说明文字 12 → 12.5，	   标签保持 13，表格单元保持 13 免得列宽被撑开 */
+			/* type sizes: control text 13 → 14 (13 is too small on a phone), descriptions 12 → 12.5, labels stay 13, table cells
+	   stay 13 so columns are not widened */
 	:is(#maincontent, #modal_overlay) :is(		.cbi-value,		.cbi-value-field,		.cbi-input-text,		.cbi-button,		.lm-select-label	) {
 				font-size: 14px;
 			}
@@ -3497,14 +3659,15 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			:is(#maincontent, #modal_overlay) .cbi-value .cbi-value-title {
 				font-size: 13px;
 			}
-			/* 输入框自带一条 13px 的高优先级规则，这里直接点名压过去 */
+			/* inputs carry a 13px high-specificity rule, named directly here to override it */
 	:is(#maincontent, #modal_overlay) .cbi-value-field :is(		input:not([type="checkbox"]):not([type="radio"]),		select,		textarea	) {
 				font-size: 14px;
 			}
 			:is(#maincontent, #modal_overlay) .cbi-section-table :is(.td, .th, td, th) {
 				font-size: 13px;
 			}
-			/* 弹窗（接口编辑等）改成从底部升起的全屏 sheet；登录框是 .modal.login，不受影响 */
+			/* modals (interface editing and friends) become a full-screen sheet rising from the bottom; the login card is
+   .modal.login and is unaffected */
 	body #modal_overlay > .modal.cbi-modal,	body #modal_overlay > .modal.uci-dialog {
 				position: fixed;
 				inset: auto 0 0 0;
@@ -3518,7 +3681,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				border-bottom: 0;
 				animation: lm-sheet-up 0.22s ease both;
 			}
-			/* 标题带吸顶，长表单往下滚也知道自己在哪一屏 */
+			/* the heading is sticky so a long form still shows which block you are in */
 	body #modal_overlay > :is(.cbi-modal, .uci-dialog) > h4 {
 				position: sticky;
 				top: 0;
@@ -3528,7 +3691,8 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				background: var(--lm-popover);
 				border-bottom: 1px solid var(--lm-border);
 			}
-			/* 操作条吸底，并让出 iPhone 底部安全区。	   uci-dialog 的按钮在 div.button-row 里，普通表单在 .cbi-page-actions，两者都处理 */
+			/* the action bar sticks to the bottom and leaves room for the iPhone safe area. uci-dialog puts its buttons in
+	   div.button-row and plain forms in .cbi-page-actions, both are handled */
 	body #modal_overlay .modal .cbi-page-actions,	body #modal_overlay .modal > .button-row {
 				position: sticky;
 				bottom: 0;
@@ -3553,12 +3717,23 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				opacity: 1;
 			}
 		}
-		/* ---------------- 33. 输入 / 字段族（批次 1 接管，2026-12-21） ----------------   上游 base.css 里这一族的规则已由 sync_base.py 按 docs/base-strip.json 摘除，   本节是它们唯一的实现方。摘掉的是：     .cbi-value / .cbi-value-field / .cbi-value label.cbi-value-title     .cbi-value-description(+ 帮助图标 ::before) / .cbi-value var 三条     .cbi-select 整套（LuCI 26 已不再输出该类，0 引用）     非法态 .cbi-input-invalid / .cbi-value-error input 与非法态 focus     元素基线 input,textarea,select{ width:210px…} 本节只补齐「摘掉后需要有人接管」的部分；视觉口径不变。 */
-/* 元素基线：上游那条 `input,textarea,select{ width:210px…} ` 已摘掉。   这里只补回默认宽度，且**保持元素级权重**——这样 .td > input[type=text]{ width:100%} 这类更高权重或更靠后的规则仍按原顺序胜出（表格单元格不会被压回 210px）。 */
+		/* ---------------- 33. input / field family (batch 1, 2026-12-21) ----------------
+   the upstream rules for this family were removed from base.css by sync_base.py according to docs/base-strip.json and
+   this section is their only implementation. Removed were:
+     .cbi-value / .cbi-value-field / .cbi-value label.cbi-value-title
+     .cbi-value-description (and the help icon ::before) / the three .cbi-value var rules
+     the whole .cbi-select block (LuCI 26 no longer emits that class, zero references)
+     invalid state .cbi-input-invalid / .cbi-value-error input and the invalid focus state
+     the element baseline input,textarea,select{ width:210px… }
+   Only the parts that need an owner after removal are restored here; the visual rules are unchanged. */
+/* element baseline: the upstream `input,textarea,select{ width:210px…} ` is gone. Only the default width is restored
+	   and it keeps element-level specificity, so higher-specificity or later rules such as
+	   .td > input[type=text]{ width:100%} still win in their original order (table cells are not pressed back to
+	   210px). */
 input,textarea,select {
 			width: 210px;
 		}
-		/* 字段说明里 <var> 的强调（上游是固定 #0069d6 的斜体变量名） */
+		/* emphasis on <var> in field descriptions (upstream: an italic variable name in a fixed #0069d6) */
 :is(#maincontent, #modal_overlay) :is(.cbi-value, .td.cbi-value-field) var {
 			color: #0069d6;
 			font-style: italic;
@@ -3572,12 +3747,22 @@ input,textarea,select {
 			font-style: normal;
 			white-space: normal;
 		}
-		/* 非法字段：边框/光晕在上面 §6 已接管，这里补回文字色 */
+		/* invalid fields: border and glow are handled in §6, the text colour is restored here */
 :is(#maincontent, #modal_overlay) .cbi-input-invalid,:is(#maincontent, #modal_overlay) .cbi-value-error input {
 			color: var(--bs-danger-text-emphasis);
 		}
-		/* ================= 34. 开关 / 勾选族（base 批次 2 接管） =================   上游 cascade.css 里这一族的 ::before 方框、尺寸、对勾 mask 在 §5「复选 / 单选」   已整体重做（轨道 + 圆点 / 圆形点选），这里只补回三条被摘掉后仍生效的布局口径：   1) .cbi-value-field 里的复选框/单选容器原本靠上游 30px 定高，摘掉后行高会塌到 22px，      必须原样补回（scope 也必须与上游一致，不然表格单元格里的 .cbi-checkbox 会从 22 变 30）   2) .cbi-radio 的手型指针   3) label 内单选按钮的 vertical-align（上游用 text-top 对齐行内文字）   注意：复选框的 vertical-align 由 §12 的 -4px 规则负责，这里不能再给 <label> 内的   复选框补 text-top，否则会覆盖既有对齐。 */
-/* 30px 只在 >900 生效：≤900 时 §32 已把这类行抬到 40px 触摸目标，   同权重下本段在文件末尾会把它压回 30，必须用断点隔开 */
+		/* ================= 34. switch / checkbox family (base batch 2) =================
+   the ::before box, sizes and tick mask of this family were rebuilt in §5 "checkboxes / radios" (track plus dot, round
+   radios). Only three layout rules that still matter after removal are restored here:
+   1) the checkbox/radio container inside .cbi-value-field relied on upstream's fixed 30px height; without it the row
+      collapses to 22px, so it is restored verbatim (and with the same scope, or .cbi-checkbox in table cells turns
+      from 22 into 30)
+   2) the pointer cursor on .cbi-radio
+   3) the vertical-align of the radio inside a label (upstream uses text-top to align with inline text)
+   Note: the checkbox's vertical-align is owned by the -4px rule in §12, so a checkbox inside <label> must not get
+   text-top here or that alignment is overridden. */
+/* 30px only applies above 900: at ≤900 §32 already raises these rows to 40px touch targets, and at equal weight this
+   block at the end of the file would press them back to 30, so the breakpoint separates them */
 @media (min-width: 901px) {
 			:is(#maincontent, #modal_overlay) .cbi-value-field > .cbi-checkbox,	:is(#maincontent, #modal_overlay) .cbi-value-field > div > .cbi-radio {
 				min-height: 30px;
@@ -3589,7 +3774,17 @@ input,textarea,select {
 		:is(#maincontent, #modal_overlay) label > input[type="radio"] {
 			vertical-align: text-top;
 		}
-		/* ================= 35. 提示 / 进度族（base 批次 4 接管） =================   §9 已把 .alert-message 整条重画成左侧色条的卡片，§12 重画了 .cbi-progressbar   的轨道与填充。这里补回上游那几条「不是外观、但摘掉会丢」的骨架属性：   1) .alert-message 需要 position:relative + opacity 过渡（LuCI 关闭提示时加      .fade-out 类，靠这条过渡淡出；.fade-out 本体由 base 的动效基元保留）   2) 提示条里的 pre/ul/li 原本被上游压掉边距与底色，摘掉后它们会吃回全局      ul{ margin:0 0 18px 25px} ，必须原样压回去（注意不要带上 p/h4/h5，      那两个 §9 已经定过字号与 margin:0，重复声明会把 margin 顶回 .25em）   3) 提示条里的按钮 margin、关闭叉的 margin-top   4) 进度条容器要 position:relative（::before 的标题挂在它上面）、min-width、      margin；填充条要保留 width 过渡；标题标签 ::before 整条补回 */
+		/* ================= 35. alert / progress family (base batch 4) =================
+   §9 redrew .alert-message as a card with a coloured left bar and §12 redrew the track and fill of .cbi-progressbar.
+   The upstream rules restored here are the skeleton properties that are not visual but break when removed:
+   1) .alert-message needs position:relative and an opacity transition (LuCI adds .fade-out when closing a notice and
+      relies on it; .fade-out itself comes from the animation primitives in base)
+   2) pre/ul/li inside a notice had their margins and background pressed by upstream; without them they pick up the
+      global ul{ margin:0 0 18px 25px} again, so they are pressed back (but not p/h4/h5, whose font size and margin:0
+      are already set by §9 and a duplicate would push the margin back to .25em)
+   3) the button margin and the close cross margin-top inside a notice
+   4) the progress container needs position:relative (the ::before title hangs off it), min-width and margin; the fill
+      keeps its width transition; the title ::before block is restored */
 body .alert-message {
 			position: relative;
 			transition: opacity 0.24s ease;
@@ -3601,7 +3796,7 @@ body .alert-message {
 			background: transparent;
 			line-height: inherit;
 		}
-		/* 只有 pre/ul/li 需要补回 .25em 的行间距；h4/h5/p 的 margin 由 §9 定成 0 */
+		/* only pre/ul/li need the .25em line spacing back; h4/h5/p margins are set to 0 by §9 */
 body .alert-message :is(pre, ul, li) {
 			margin: 0.25em 0;
 		}
@@ -3611,7 +3806,8 @@ body .alert-message :is(pre, ul, li) {
 		body .alert-message .close {
 			margin-top: 1px;
 		}
-		/* 进度条的几何与过渡已并入文件前部 §12 的进度条块，这里只留条上方的 title 文字 */
+		/* progress geometry and transition are merged into the progress block in §12; only the title text above the bar is
+   left here */
 		:is(#maincontent, #modal_overlay) .cbi-progressbar::before {
 			position: absolute;
 			top: -1.4em;
@@ -3628,7 +3824,17 @@ body .alert-message :is(pre, ul, li) {
 		:is(#maincontent, #modal_overlay) .cbi-section-error ul {
 			margin: 0 0 0 20px;
 		}
-		/* ================= 36. 区块 / 布局族（base 批次 5 接管） =================   这一族的上游规则几乎全是「页面骨架」而不是外观：区块卡片、页头描述、   底部操作条的位置与浮动。外观（卡片、sticky 操作条、毛玻璃）早已由 §5 / §7 / §15   重画，这里补回的是摘掉后会让 DOM 结构悄悄变形的那几条：   1) .cbi-section-create 的 inline-flex + 负 margin + 子项 flex:1：它决定      「添加新接口…」那一行输入框与按钮怎么排；本主题此前只补了 padding-left   2) .cbi-page-actions > form 必须 inline，否则包在 form 里的按钮会被拆成块   3) 操作条左侧次级操作链接（如「回到概览」）的 30px 行高与 hover 下划线   4) 操作条的 ::after 清浮动：父级是 flex 容器时它会变成一个 0 宽 flex item，      删掉会让最后一个按钮往右挪 10px（gap），因此必须原样补回 */
+		/* ================= 36. section / layout family (base batch 5) =================
+   the upstream rules of this family are almost all page skeleton rather than looks: section cards, page header
+   description, the position and float of the bottom action bar. The looks (cards, sticky bar, frosted glass) were
+   redrawn by §5 / §7 / §15; what is restored here are the rules whose removal silently deforms the DOM:
+   1) the inline-flex, negative margin and flex:1 children of .cbi-section-create, which decide how the "add new
+      interface…" input and button line up (this theme only added padding-left before)
+   2) .cbi-page-actions > form must be inline, otherwise buttons inside the form split into blocks
+   3) the 30px line height and hover underline of the secondary action links on the left of the bar ("back to
+      overview")
+   4) the ::after float clear on the action bar: with a flex parent it becomes a zero-width flex item and removing it
+      shifts the last button 10px right (the gap), so it is restored verbatim */
 :is(#maincontent, #modal_overlay) .cbi-section-create {
 			display: inline-flex;
 			align-items: center;
@@ -3639,21 +3845,41 @@ body .alert-message :is(pre, ul, li) {
 			flex: 1 1 auto;
 			margin: 3px;
 		}
-		/* 上游原本靠 float + text-align:right 把按钮堆到右边，本主题改成 flex 定位；
-		   text-align:right 已并入操作条通用块（操作条里若有裸文本节点，它得靠右）。
-		   上游给子项的 vertical-align:middle 在 flex 容器里不生效（flex item 忽略该属性），不再补。 */
+		/* upstream stacked buttons on the right with float and text-align:right, this theme positions with flex;
+			   text-align:right is merged into the generic action bar block (bare text nodes in the bar still need it).
+			   Upstream's vertical-align:middle on children has no effect in a flex container (flex items ignore it) and is
+			   not restored. */
 		:is(#maincontent, #modal_overlay) .cbi-page-actions > form {
 			display: inline;
 			margin: 0;
 		}
-		/* 操作条里的 .secondary-action 链接（上游给 30px 行高 + hover 下划线）不补：   LuCI 26 的模板与 resources 里已经没有任何 secondary-action 节点，规则是空转的。 */
+		/* the .secondary-action links inside the action bar (30px line height and hover underline upstream) are not restored:
+	   LuCI 26 templates and resources contain no secondary-action nodes any more, the rule would be dead. */
 :is(#maincontent, #modal_overlay) .cbi-page-actions::after {
 			display: table;
 			content: "";
 			clear: both;
 		}
-		/* ============================================================   §14 下拉骨架（批次 12 · 2026-12-23）   ------------------------------------------------------------   base.css 里 .cbi-dropdown 的 38 条规则已在批次 12 整族删除。   外观（底色/描边/圆角/阴影/hover/选中/分隔线/滚动渐隐）一直由 §10、   §17、§19、§22、§23 那几组规则管着，本块只补「上游独有、删了就散架」   的骨架属性：     · display / padding 上的 !important —— 上游本就靠这两条压过 §10 输入族       的 `display:inline-block; padding:0 11px`，也就是说真机上生效的从来       是 inline-flex + padding:0，照搬即等价（别以为 §10 那条在生效）；     · position:relative —— 展开层是 absolute，参照物必须是按钮自己。       §31 的注释记过这个坑：一旦变 static，left:0 会落到卡片甚至页面上；     · > ul 的 flex 行、> ul > li 的 display:none 折叠、[open] 时 display:block       + absolute、hide-open / hide-close 显隐对调、多选时内嵌 form 由       display:none 变 flex —— 这套开合逻辑全在上游，本文件此前没复制过。   颜色一律用 tokens.css 的令牌（--error-color-* / --disabled-opacity 有   亮暗双套），不再引用上游变量。★ 本块是骨架契约，删任一条都会让下拉   塌掉或弹层错位，改动前先看 docs/base-family-b12.md 的对照表。   ============================================================ */
-/* 14.1 容器：内联 flex、可点击、作为弹层参照物 */
+		/* ============================================================
+   §14 dropdown skeleton (batch 12 · 2026-12-23)
+   ------------------------------------------------------------
+   all 38 .cbi-dropdown rules were deleted from base.css as a family in batch 12.
+   The look (background, border, radius, shadow, hover, selection, separators, scroll fade) has always been owned by
+   §10, §17, §19, §22 and §23; this block only restores the skeleton properties that are upstream-only and would make
+   the dropdown fall apart if missing:
+     · the !important on display and padding — upstream relies on them to beat the `display:inline-block; padding:0 11px`
+       of the input family in §10, meaning what actually ran on a device was inline-flex plus padding:0, so copying them
+       is equivalent (do not assume the §10 rule is in effect);
+     · position:relative — the popup is absolute and must resolve against the button. §31 recorded this trap: once it
+       becomes static, left:0 resolves against the card or even the page;
+     · the flex row of > ul, the display:none collapse of > ul > li, display:block + absolute when [open], the
+       hide-open / hide-close swap, and the embedded form turning from display:none to flex on multi select — the whole
+       open/close logic is upstream and was never copied into this file.
+   Colours always come from tokens.css (--error-color-* and --disabled-opacity have light and dark values) instead of
+   upstream variables. ★ This block is a skeleton contract: deleting any single rule collapses the dropdown or
+   misplaces the popup. Check the table in docs/base-family-b12.md before changing it.
+   ============================================================ */
+/* 14.1 container: inline flex, clickable, the positioning reference for the popup */
 .cbi-dropdown {
 			display: inline-flex !important;
 			height: auto;
@@ -3661,13 +3887,13 @@ body .alert-message :is(pre, ul, li) {
 			position: relative;
 			cursor: pointer;
 		}
-		/* 非按钮形态的默认宽度口径（与上游一致：min 210 / auto / max 400） */
+		/* default width of the non-button form (as upstream: min 210 / auto / max 400) */
 .cbi-dropdown:not(.btn):not(.cbi-button) {
 			width: auto;
 			min-width: 210px;
 			max-width: 400px;
 		}
-		/* 14.2 折叠行：一行装下「已选项 + 箭头」，超长省略号 */
+		/* 14.2 collapsed line: selection plus arrow on one line, ellipsis when too long */
 .cbi-dropdown > ul {
 			display: flex;
 			width: 100%;
@@ -3688,7 +3914,8 @@ body .alert-message :is(pre, ul, li) {
 			text-overflow: ellipsis;
 			color: inherit;
 		}
-		/* 折叠行里第二个及以后的已选值加一条细竖线（§17 那条 border-left:0 只作用于展开列表，   选择器命中不到折叠行，所以这里要单独给） */
+		/* a thin divider before the second and later selected values in the collapsed line (§17's border-left:0 only targets
+	   the expanded list and never matches the collapsed line, so it is set separately here) */
 .cbi-dropdown > ul > li[display]:not([display="0"]) {
 			border-left: 1px solid var(--lm-border);
 		}
@@ -3700,12 +3927,12 @@ body .alert-message :is(pre, ul, li) {
 			vertical-align: middle;
 			margin-right: 0.25em;
 		}
-		/* 多值并排（如 wan + wan6 两个徽标）时每项都参与 flex，不被折叠 */
+		/* with multiple values side by side (the wan + wan6 badges) every item takes part in flex and is never collapsed */
 .cbi-dropdown > ul > li[display],.cbi-dropdown[open] > ul.preview,.cbi-dropdown[open] > ul.dropdown > li,.cbi-dropdown[multiple] > ul > li > label,.cbi-dropdown[multiple][open] > ul.dropdown > li,.cbi-dropdown[multiple][more] > .more,.cbi-dropdown[multiple][empty] > .more {
 			display: flex !important;
 			flex-grow: 1;
 		}
-		/* 箭头 / 溢出计数块：竖排居中，高度由控件撑开 */
+		/* arrow / overflow counter block: vertically centred, height driven by the control */
 .cbi-dropdown > .open,.cbi-dropdown > .more {
 			display: flex;
 			flex-direction: column;
@@ -3720,16 +3947,17 @@ body .alert-message :is(pre, ul, li) {
 			display: none;
 			color: var(--lm-faint);
 		}
-		/* 空值态：折叠行收到 1px，视觉上只剩箭头 */
+		/* empty state: the collapsed line shrinks to 1px so only the arrow shows */
 .cbi-dropdown[empty] > ul {
 			max-width: 1px;
 		}
 		.cbi-dropdown[empty] > ul > li,.cbi-dropdown[optional][open] > ul.dropdown > li[placeholder] {
 			display: block !important;
 		}
-		/* 14.3 开合：展开层脱离文档流，压在下方卡片之上
-		   定位与层级由上面的 `body .cbi-dropdown[open]`（position:relative + z-index:40）负责，此处不再重复 */
-		/* 列表项内嵌表单（复选框 / 新建输入）默认不占位，多选展开时才露出 */
+		/* 14.3 open state: the popup leaves the flow and sits above the cards below.
+			   positioning and stacking come from `body .cbi-dropdown[open]` above (position:relative + z-index:40) and are
+			   not repeated */
+		/* the form embedded in a list item (checkbox / new input) takes no space until a multi select is expanded */
 .cbi-dropdown > ul > li > form {
 			display: none;
 			margin: 0;
@@ -3742,18 +3970,18 @@ body .alert-message :is(pre, ul, li) {
 		.cbi-dropdown > ul > li input[type="text"] {
 			height: 20px;
 		}
-		/* 铺满容器的场合：表格单元格内、动态列表的添加行、下拉内的新建输入框 */
+		/* cases that fill the container: table cells, the dynlist add row, the new-input field inside a dropdown */
 .td > .cbi-dropdown:not(.btn):not(.cbi-button),.cbi-dynlist > .add-item > .cbi-dropdown,.cbi-dropdown[open] > ul.dropdown > li > input.create-item-input:first-child:last-child {
 			width: 100%;
 		}
-		/* 14.4 图标显隐对调：折叠时露 hide-close，展开时露 hide-open */
+		/* 14.4 icon visibility swap: hide-close when collapsed, hide-open when expanded */
 .cbi-dropdown > ul.preview,.cbi-dropdown > ul > li .hide-close,.cbi-dropdown[open] > ul.dropdown > li .hide-open {
 			display: none;
 		}
 		.cbi-dropdown > ul > li .hide-open,.cbi-dropdown[open] > ul.dropdown > li .hide-close {
 			display: initial;
 		}
-		/* 14.5 按钮形态（如「保存并应用」下拉）：左给图标留 13px，箭头前一条竖线 */
+		/* 14.5 button form (the Save & Apply dropdown): 13px on the left for the icon, a divider before the arrow */
 .cbi-dropdown.btn > ul:not(.dropdown),.cbi-dropdown.cbi-button > ul:not(.dropdown) {
 			margin: 0 0 0 13px !important;
 		}
@@ -3765,7 +3993,7 @@ body .alert-message :is(pre, ul, li) {
 			padding: 0 0.5em;
 			border-left: 1px solid;
 		}
-		/* 14.6 禁用、校验失败、不可选项 */
+		/* 14.6 disabled, invalid and unselectable items */
 .cbi-dropdown[disabled]:not(.btn):not(.cbi-button) {
 			opacity: var(--disabled-opacity);
 			pointer-events: none;
@@ -3778,13 +4006,18 @@ body .alert-message :is(pre, ul, li) {
 		.cbi-dropdown[open] > ul.dropdown > li[unselectable] {
 			opacity: 0.7;
 		}
-		/* ================================================================   2026-12-23 九项修正 · 第 1 批   1/2/7 → 底部操作条不再是一条独立白条，改成上方卡片的底栏   3     → 下拉条目分隔线改成内缩直线，不再随条目圆角弯折   4     → 两列真表格在 ≤1200 也恢复隔行色   ================================================================ */
+		/* ================================================================
+   nine fixes 2026-12-23 · batch 1
+   1/2/7 → the bottom action bar is no longer a standalone white strip but the footer of the card above
+   3     → dropdown separators become inset straight lines instead of bending with the item radius
+   4     → two-column real tables keep zebra striping at ≤1200 too
+   ================================================================ */
 
-		/* 【3】下拉条目分隔线：伪元素画内缩直线，不受条目圆角影响 */
+		/* 【3】dropdown separator: a pseudo-element draws an inset straight line that the item radius cannot bend */
 body .cbi-dropdown[open] > ul.dropdown > li,body .lm-select-pop > li {
 			position: relative;
 		}
-		/* 原来的直边分隔线撤掉，避免与下面画的内缩直线重叠成双线 */
+		/* the old straight edge separator is removed so it does not double up with the inset line below */
 body .lm-select-pop > li {
 			border-bottom: 0;
 		}
@@ -3798,14 +4031,21 @@ body .lm-select-pop > li {
 			background: var(--lm-border);
 			pointer-events: none;
 		}
-		/* 【4】窄屏下两列真表格恢复隔行色（此前被「统一卡片底色」误伤） */
+		/* 【4】two-column real tables get zebra striping back on narrow screens (it was lost to "one card background") */
 @media (max-width: 1200px) {
 			:is(#maincontent, #modal_overlay) .table.lm-kv .tr:nth-child(even) {
 				background: var(--lm-row-alt);
 			}
 		}
-		/* ================================================================   2026-12-23 九项修正 · 第 2 批   5 → 状态-防火墙（.nft-rules）两列表内容过宽被裁，改固定布局 + 换行   8 → 窄屏表格内多按钮挤到换行，缩排后一行放下   9 → 移动端弹窗改「头/身/尾」三段固定布局，滚动只发生在中间   ================================================================ */
-/* 【5】nft 规则表：模板给每个单元格写了内联 width:60%/40%，真表格布局在窄屏   无法收敛（fixed 布局下 td 宽度被列宽算法接管，连 !important 都不生效），   因此窄屏整表脱离表格布局，一行一张卡片，单元格竖排并允许任意换行。 */
+		/* ================================================================
+   nine fixes 2026-12-23 · batch 2
+   5 → the two-column status firewall (.nft-rules) table is clipped because its content is too wide; fixed layout plus wrapping
+   8 → several buttons in a narrow table wrap; tighter spacing fits them on one line
+   9 → mobile modals use a fixed header / body / footer layout where only the middle scrolls
+   ================================================================ */
+/* 【5】nft rules table: the template writes inline width:60%/40% per cell and a real table layout cannot converge on
+   narrow screens (in fixed layout the td widths are taken over by the column algorithm, even !important loses), so the
+   whole table leaves table layout at narrow widths: one card per row, cells stacked, wrapping anywhere. */
 @media (max-width: 767px) {
 			:is(#maincontent, #modal_overlay) .nft-rules.table {
 				display: block !important;
@@ -3845,7 +4085,7 @@ body .lm-select-pop > li {
 				white-space: normal !important;
 				word-break: break-word;
 			}
-			/* 规则里的徽标本身是 nowrap，长表达式会把它撑到 400~800px，这里允许折行 */
+			/* the badges inside a rule are nowrap, so a long expression pushes them to 400~800px; wrapping is allowed here */
 	:is(#maincontent, #modal_overlay) .nft-rules.table .ifacebadge,	:is(#maincontent, #modal_overlay) .nft-rules.table .ifacebadge > * {
 				max-width: 100%;
 				white-space: normal !important;
@@ -3853,13 +4093,15 @@ body .lm-select-pop > li {
 				word-break: break-word;
 			}
 		}
-		/* 【8】多按钮组缩排：由下面 max-width:1200 的同一组规则覆盖（1200 含 900），不再单开 900 块 */
-		/* 【9】移动端弹窗：头部与按钮条各自固定，只有中间内容滚动
-		   2026-12-26 修正：原来外层 `overflow: hidden` + 「只有 .cbi-map 能滚」这套组合，
-		   碰上内容不是 .cbi-map 包裹的弹窗（系统→备份与更新→文件备份列表，内容是裸 <pre>）
-		   就变成「整窗锁死 + 没有任何可滚容器」，手机上手指滑不动、关闭按钮也够不到。
-		   改成外层自己可滚（overscroll 兜住滚动链），头部与按钮条用 sticky 守住上下两端，
-		   .cbi-map 不再套第二层滚动，避免双滚动条互相抢手势。 */
+		/* 【8】tighter multi-button groups are covered by the same max-width:1200 rules below (1200 includes 900), no separate
+   900 block */
+		/* 【9】mobile modals: header and button bar are fixed, only the middle scrolls
+		   2026-12-26 fix: the old combination of an outer `overflow: hidden` and "only .cbi-map scrolls" left modals whose
+		   content is not a .cbi-map (System → Backup & Update → file backup list, content is a bare <pre>) completely
+		   locked: the window could not scroll and there was no scroll container at all, so on a phone the finger did
+		   nothing and the close button was out of reach. The outer box scrolls now (overscroll contains the scroll chain),
+		   header and button bar stick to top and bottom, and .cbi-map no longer hosts a second scroll layer, so two
+		   scrollbars do not fight over gestures. */
 @media (max-width: 600px) {
 			#modal_overlay .modal.cbi-modal {
 				display: block;
@@ -3881,7 +4123,7 @@ body .lm-select-pop > li {
 				overflow-y: visible;
 				padding: 0;
 			}
-			/* 按钮条：uci-dialog 在 .button-row，普通表单弹窗在 .right，两者都吸底 */
+			/* button bar: uci-dialog uses .button-row, plain form modals use .right, both stick to the bottom */
 			#modal_overlay .modal.cbi-modal > .button-row,
 			#modal_overlay .modal.cbi-modal > .right {
 				position: sticky;
@@ -3892,16 +4134,24 @@ body .lm-select-pop > li {
 				border-top: 1px solid var(--lm-border);
 				background-color: var(--lm-surface);
 			}
-			/* 内容里自带的滚动容器（<pre>、长表格）交回外层统一滚，不然手机上一次滑动只能动一小块 */
+			/* scroll containers inside the content (<pre>, long tables) hand scrolling back to the outer box, otherwise one swipe
+   on a phone only moves a small patch */
 			#modal_overlay .modal.cbi-modal > pre,
 			#modal_overlay .modal.cbi-modal > .cbi-map > pre {
 				max-height: none;
 				overflow: visible;
 			}
 		}
-		/* ================================================================   2026-12-23 九项修正 · 第 3 批（按第二轮截图返工）   1/2 → nft 单元格默认 nowrap，长表达式撑出卡片，放开折行   4   → dynlist 的「添加」行补卡片；标题卡与说明卡强制无缝   5   → 900~1200 之间多按钮格也要缩排   ================================================================ */
-/* 【1 / 2】nft 单元格的 white-space 与徽标折行已并入上面同一断点的 .nft-rules 卡片化块 */
-		/* 【5】900~1200 区间的多按钮格同样缩排，避免右侧按钮被挤出卡片 */
+		/* ================================================================
+   nine fixes 2026-12-23 · batch 3 (rework from the second screenshot round)
+   1/2 → nft cells are nowrap by default and long expressions push out of the card; wrapping is released
+   4   → the dynlist "add" row gets the card look; title card and description card are seamless
+   5   → multi-button cells also get tighter spacing between 900 and 1200
+   ================================================================ */
+/* 【1 / 2】white-space and badge wrapping of nft cells are merged into the .nft-rules card block at the same breakpoint
+   above */
+		/* 【5】multi-button cells between 900 and 1200 use the same tighter spacing so the right-hand buttons are not pushed
+   out of the card */
 @media (max-width: 1200px) {
 			:is(#maincontent, #modal_overlay) .table .tr > .td:has(> .cbi-button + .cbi-button) {
 				display: flex;
@@ -3915,20 +4165,31 @@ body .lm-select-pop > li {
 				font-size: 12px;
 			}
 		}
-		/* 【4】标题卡与紧随其后的说明卡不留缝 */
+		/* 【4】the title card and the description card right after it are seamless */
 :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,:is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,:is(#maincontent, #modal_overlay) h2 + p {
 			margin-top: 0 !important;
 			border-top: 0 !important;
 		}
-		/* ================================================================   2026-12-23 九项修正 · 第 4 批（第三轮反馈）   1   → 操作条恢复等宽（与上方卡片同宽），但保持独立块 + 18px 间隔   4   → dynlist 收成一张大卡片，宽度与上方标题卡一致   2   → 徽标文字改正文色（原来用主色蓝，偏蓝）；暗色取消白色 text-shadow（重影）   ================================================================ */
-/* 【操作条】已并入文件前部的操作条块：与上方卡片等宽、独立成块、描边与其他卡片一致 */
-		/* 【图 2】徽标文字统一正文色（不发蓝）——已并入上面的骨架块，这里只保留暗色去掉白色 text-shadow */
-		/* 【图 2】暗色下那道亮白 text-shadow 是重影来源，直接去掉 */
+		/* ================================================================
+   nine fixes 2026-12-23 · batch 4 (third round of feedback)
+   1   → the action bar is full width again (same as the card above) but stays a separate block with an 18px gap
+   4   → dynlist becomes one large card, the same width as the title card above
+   2   → badge text uses the body colour (it was accent blue, too blue); dark mode drops the white text-shadow (ghosting)
+   ================================================================ */
+/* 【action bar】merged into the action bar block at the top of the file: same width as the card above, its own block,
+   border like other cards */
+		/* 【screenshot 2】badge text uses the body colour (no blue) — merged into the skeleton block above; only the dark-mode
+   removal of the white text-shadow is left here */
+		/* 【screenshot 2】the bright white text-shadow in dark mode causes ghosting and is removed */
 :root[data-darkmode="true"] :is(#maincontent, #modal_overlay) :is(.ifacebadge, .ifacebox-head, .zonebadge),:root[data-theme="dark"] :is(#maincontent, #modal_overlay) :is(.ifacebadge, .ifacebox-head, .zonebadge) {
 			text-shadow: none;
 		}
-		/* 【旋转截断】cbi-section-table 的操作格带 .nowrap，按钮被强制排在一行：   容器一窄就顶出卡片、被圆角裁掉（状态-进程页的按钮格没这个强制，所以它转屏没事）。   窄屏下把这格放开成可换行的 flex，按钮宁可折到第二行，也不横向溢出。 */
-/* 卡片化区间（≤767 手机）操作格一律可换行；768–1200 只有宽表还卡片化，也只有它需要换行 */
+		/* 【rotation clipping】the action cell of cbi-section-table carries .nowrap and buttons are forced onto one line, so a
+   narrow container pushes them out of the card and the rounded overflow clips them (the process page's button cell has
+   no such forcing and is fine after rotation). On narrow screens the cell becomes a wrapping flex: buttons drop to a
+   second line instead of overflowing sideways. */
+/* in card mode (phones, ≤767) the action cell always wraps; between 768 and 1200 only wide tables are cards and only
+   they need wrapping */
 @media (max-width: 767px) {
 			:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-table-cell.cbi-section-actions,	:is(#maincontent, #modal_overlay) .table .tr > .td.cbi-section-table-cell.td.cbi-section-actions.nowrap {
 				display: flex;
@@ -3941,8 +4202,10 @@ body .lm-select-pop > li {
 				white-space: normal !important;
 			}
 		}
-		/* ---------------- 32. 平板窄条：模式开关、表头不折行 ---------------- 卡片化只在 ≤767 生效，768 以上一律沿用桌面的真表格，不再靠 JS 打类来「还原」， 所以表格异步重建时不会有「先卡片后表格」的跳变（之前换行闪动就是它）。 */
-		/* 窄条里三段开关竖排后高度仍是旧的 34px，三个 26px 按钮被压扁 */
+		/* ---------------- 32. tablet rail: mode switch, headers that do not wrap ----------------
+   card mode only applies at ≤767; above 768 the desktop real table is used, without JS classes to "restore" it, so an
+   asynchronously rebuilt table never jumps from cards to table (that jump was the flicker). */
+		/* the three-way switch keeps its old 34px height when stacked in the rail, squashing the three 26px buttons */
 @media (min-width: 1200px) {
 			html.lm-rail body .lm-side .lm-modeswitch {
 				height: auto;
@@ -3952,18 +4215,19 @@ body .lm-select-pop > li {
 				flex: 0 0 26px;
 			}
 		}
-		/* 表头不折行：数值列（CPU/内存使用率、连接数…）按表头内容宽度收， 富余宽度让给真正需要换行的文本列（命令、匹配规则），列宽才有弹性 */
+		/* headers do not wrap: numeric columns (CPU / memory usage, connections…) take the width of their header and the
+   spare width goes to text columns that really wrap (commands, match rules), so column widths stay elastic */
 		@media (min-width: 768px) {
 			:is(#maincontent, #modal_overlay) .table .tr > .th {
 				white-space: nowrap;
 			}
 		}
 
-/* ---------------- 33. 顶栏：PC / 平板 / 手机统一成 53px 的实心条（同底色 / 同 1px 底线） ---------------- */
+/* ---------------- 33. topbar: PC, tablet and phone all use one 53px solid bar (same background, same 1px line) ---------------- */
 @media (min-width: 768px) {
 	body .lm-top {
 		box-sizing: border-box;
-		/* 高度不随内容变化：有刷新按钮 / 没有刷新按钮（如 SSH 密钥页）都保持 53px */
+		/* the height never follows the content: 53px with or without a refresh button (SSH keys page) */
 		min-height: 53px;
 		background: var(--lm-bg);
 		border-bottom: 1px solid var(--lm-border);
@@ -3971,7 +4235,8 @@ body .lm-select-pop > li {
 	}
 }
 
-/* ---------------- 34. 空表占位行（「尚无任何配置」「无可用信息」）：全档次统一 —— 斜体、上下左右居中、无背景色块 ---------------- */
+/* ---------------- 34. empty-table placeholder row ("no configuration yet", "no information available"): identical at
+   every breakpoint — italic, centred horizontally and vertically, no background block ---------------- */
 :is(#maincontent, #modal_overlay) .table .tr.placeholder {
 	width: 100%;
 	box-sizing: border-box;
@@ -3998,7 +4263,7 @@ body .lm-select-pop > li {
 	color: var(--lm-faint);
 }
 
-/* 真表格（≥900）：td 仍是 table-cell，用原生 text-align / vertical-align 居中 */
+/* real table (≥900): the td is still a table-cell, centred with native text-align / vertical-align */
 @media (min-width: 768px) {
 	:is(#maincontent, #modal_overlay) .table .tr.placeholder > .td {
 		display: table-cell;
@@ -4007,7 +4272,7 @@ body .lm-select-pop > li {
 	}
 }
 
-/* 卡片化（≤899）：一行本身就是 flex，让唯一那格铺满并居中 */
+/* card mode (≤899): the row itself is flex, the single cell fills it and is centred */
 @media (max-width: 767px) {
 	:is(#maincontent, #modal_overlay) .table .tr.placeholder > .td {
 		display: flex;
@@ -4018,20 +4283,20 @@ body .lm-select-pop > li {
 	}
 }
 
-/* 分页器空态（「没有软件包」）：与空表占位行同一种观感 —— 斜体、灰、居中、无背景 */
+/* pager empty state ("no packages"): the same look as the placeholder row — italic, grey, centred, no background */
 :is(#maincontent, #modal_overlay) .pager.lm-pager-empty > .text {
 	font-style: italic;
 	color: var(--lm-faint);
 	background: transparent;
 }
 
-/* ---------------- 36. 平板档（768-1199）顶栏：多了汉堡按钮也与桌面同为 53px ---------------- */
+/* ---------------- 36. tablet topbar (768-1199): 53px like desktop even with the extra burger ---------------- */
 @media (min-width: 768px) and (max-width: 1199px) {
 	body .lm-top {
-		/* 10px 上下内边距 + 32px 汉堡 + 1px 底线 = 53，与桌面/手机同高 */
+		/* 10px top and bottom padding + 32px burger + 1px line = 53, same as desktop and phone */
 		padding: 10px 16px;
-		/* 桌面档顶栏是 justify-content: flex-end（右侧只有刷新按钮），
-		   平板档多了汉堡，必须回到 767 以下那条「汉堡贴左、刷新靠右」的排法 */
+		/* the desktop topbar uses justify-content: flex-end (only a refresh button on the right); the tablet width adds a
+			   burger, so it must return to the "burger left, refresh right" layout from below 767 */
 		justify-content: flex-start;
 	}
 	body .lm-top .lm-top-actions {
@@ -4039,13 +4304,13 @@ body .lm-select-pop > li {
 	}
 }
 
-/* ---------------- 35. 侧栏折叠已并入顶栏汉堡（见 §4） ----------------
-   原来侧栏底部那枚「‹ / ›」方块（.lm-rail-toggle）整块删掉了：
-   ≥1200 折叠侧栏、≤1199 开抽屉，都由顶栏左侧同一个汉堡按钮负责，位置与移动端一致。 */
+/* ---------------- 35. sidebar collapsing lives in the topbar burger (see §4) ----------------
+   the old ‹ / › square at the bottom of the sidebar (.lm-rail-toggle) is deleted: ≥1200 collapses the sidebar and
+   ≤1199 opens the drawer, both driven by the same burger on the left of the topbar, in the same place as mobile. */
 
-/* ---------------- 37. 窄条浮层子项指示 ----------------
-   明暗三段一体开关保持原样（三段 + 滑块，视觉上最清楚）；这里只补浮层里子项的 hover/聚焦指示，
-   原来只有一层 4% 的主色底，几乎看不出。 */
+/* ---------------- 37. child item indication in the rail flyout ----------------
+   the three-way light/dark switch stays as it is (three segments plus thumb, the clearest look); only the hover and
+   focus indication of the flyout items is added, it used to be a 4% accent wash that was almost invisible. */
 @media (min-width: 1200px) {
 	html.lm-rail body .lm-side .lm-group[data-rail-open] > .lm-list a:hover,
 	html.lm-rail body .lm-side .lm-group[data-rail-open] > .lm-list a:focus-visible {
@@ -4057,11 +4322,12 @@ body .lm-select-pop > li {
 	}
 }
 
-/* ---------------- 39. 控件尺寸统一（按钮 / 徽标）—— 全站唯一来源 ----------------
-   现状（2026-12-24 实测，1250 宽）按钮出现 3 种字号 11.5 / 13 / 14、4 种水平内边距 0 / 6 / 10 / 14；
-   这里收成一套：高 34、字号 13、圆角 --lm-radius-btn，水平内边距只有两档
-   ——  标准 14px、表格行内与节内操作 10px（要挤下「编辑 / 删除 / 启用」三个按钮）。
-   唯一例外是紧跟输入框的按钮（.control-group 内、dynlist 的 add-item），与 36px 高的输入框同高，属配套关系。 */
+/* ---------------- 39. unified control sizes (buttons / badges) — the single source site-wide ----------------
+   measured on 2026-12-24 at 1250px: buttons used three type sizes (11.5 / 13 / 14) and four horizontal paddings
+   (0 / 6 / 10 / 14). They are collapsed into one set: 34 high, 13px text, --lm-radius-btn, and only two horizontal
+   paddings — 14px standard, 10px for table-row and in-section actions (to fit edit / delete / enable side by side).
+   The only exception is a button right after an input (.control-group, dynlist add-item), which matches the 36px
+   input. */
 :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button) {
 	box-sizing: border-box;
 	padding: 0 14px;
@@ -4069,15 +4335,16 @@ body .lm-select-pop > li {
 	border-radius: var(--lm-radius-btn);
 }
 
-/* 表格行内 / 节头操作：同样 34 高、13 号字，只把水平内边距收到 10 */
-/* 高度不在这里定：桌面由 §7 基类的 height:34 决定，≤767 由触摸档的 min-height:40 接管 */
+/* table-row and section-header actions: also 34 high and 13px, only the horizontal padding drops to 10 */
+/* height is not set here: desktop gets height:34 from the base class in §7, ≤767 the touch min-height:40 takes over */
 :is(#maincontent, #modal_overlay) .cbi-section-actions :is(.btn, .cbi-button),
 :is(#maincontent, #modal_overlay) .td.cbi-section-actions :is(.btn, .cbi-button) {
 	padding: 0 10px;
 	font-size: 13px;
 }
 
-/* 与输入框同高：≥768 时紧跟输入框的按钮保持 36（不跟着收到 34）；≤767 走触摸档的 40，与输入框同高 */
+/* same height as inputs: above 768 a button right after an input stays 36 (not 34); at ≤767 the touch rule gives 40,
+   matching the input */
 @media (min-width: 768px) {
 	:is(#maincontent, #modal_overlay) .control-group > :is(.btn, .cbi-button),
 	:is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > :is(.btn, .cbi-button) {
@@ -4086,24 +4353,25 @@ body .lm-select-pop > li {
 	}
 }
 
-/* 徽标族的字号与圆角已并入各自骨架块（.label/.badge 在「徽标」块、.ifacebadge/.zonebadge 在 ifacebox 之后），
-   这里不再重复后写覆盖——高度仍由内容（有无图标）决定 */
+/* badge type size and radius are merged into their skeleton blocks (.label/.badge in the badge block,
+   .ifacebadge/.zonebadge after ifacebox), no late overrides here — height still depends on whether an icon is present */
 
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item > .cbi-dropdown:not(.btn):not(.cbi-button) {
 	min-width: 0;
 	max-width: 100%;
 }
 
-/* 与上游一致：SSH 密钥页的条目是长 base64，动态列表不设 400 上限 */
+/* as upstream: SSH key entries are long base64, so the dynamic list has no 400 cap */
 body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	max-width: none;
 }
 
-/* ≤767 触摸档：字段整行铺满的既有口径不变 */
-/* 新增行（输入框 + 加号的合体形态）必须和条目长得一样：条目是 36 高、右侧删除格 42 宽，
-   合体控件原来在 ≤1199 被抬到 40、加号格只有 36，于是这一行比上面四条高 4px、
-   加号那一格又比删除格窄 6px，看着不像是同一列的第五条（NTP 服务器列表就是这么露的）。
-   统一死 36，加号格取 42 与删除格对齐，断点不再分档。 */
+/* ≤767 touch mode: the existing rule that fields fill the row is unchanged */
+/* the add row (input plus sign in one control) must look like an entry: entries are 36 high with a 42px delete cell,
+   but the grouped control was raised to 40 at ≤1199 while the plus cell stayed 36, making the row 4px taller than the
+   four entries above and the plus cell 6px narrower than the delete cell — it did not look like the fifth row of the
+   same column (the NTP server list exposed this). Fixed at 36, the plus cell 42 to match the delete cell, no
+   per-breakpoint tiers. */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item.control-group {
 	height: 36px;
 	min-height: 36px;
@@ -4115,18 +4383,19 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	min-width: 42px;
 }
 
-/* 内部输入框跟着合体控件的高度走：触摸档给 input 定的 40px 会把它顶出 36 的框，
-   被 overflow:hidden 裁一半（光标看着贴顶）。这里按父盒内容高度算，不再吃断点。 */
+/* the inner input follows the height of the grouped control: the 40px given to inputs in touch mode overflows the 36px
+   frame and is half clipped by overflow:hidden (the caret looks stuck to the top). Height is taken from the parent's
+   content box, with no breakpoints. */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item.control-group > :is(input[type="text"], .cbi-input-text) {
 	height: 100% !important;
 	min-height: 0 !important;
 }
 
-/* ================= 41. 无壳分节的卡片 + 下拉文字 ================= */
+/* ================= 41. cards for shell-less sections + dropdown text ================= */
 
-/* 有些页面（如 SSH 密钥）的分节没有 .cbi-section 外壳，行直接挂在 .cbi-section-node 上，
-   结果标题卡之后就是三条裸行。给这种「无壳分节」补一张卡，与其它分节卡同款：
-   标题卡 → 分节卡，视觉上收口完整 */
+/* on some pages (SSH keys) a section has no .cbi-section shell and rows hang directly off .cbi-section-node, leaving
+   three bare rows after the title card. Such a shell-less section gets a card of the same kind as the others: title
+   card → section card, visually complete */
 #maincontent #view > div > .cbi-section-node,
 #maincontent #view > .cbi-section-node {
 	margin: 0 0 18px;
@@ -4151,7 +4420,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	}
 }
 
-/* 下拉触发器：已选文字留出与输入框一致的内距，不再贴左边框 */
+/* dropdown trigger: the selected text keeps the same inner padding as an input instead of hugging the left border */
 :is(#maincontent, #modal_overlay) .cbi-dropdown:not(.btn):not(.cbi-button) > ul:not(.dropdown) > li {
 	padding-left: 11px;
 }
@@ -4162,11 +4431,11 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	text-overflow: clip !important;
 }
 
-/* ================= 42. 按钮密度（照 footstrap 实测值，试验中） =================
-   footstrap 的口径：普通按钮 min-height 38px / 圆角 10px；区块与表格行内的操作按钮
-   min-height 30px / 圆角 8px / 字号 13px / 左右内距 12px。本主题原来所有按钮一律
-   36~40px、圆角 10px，行内按钮显得又高又方。这里按 footstrap 的两档拉开：
-   桌面端行内按钮 30px，页面操作条 34px，其余 32px；手机上仍保留 40px 触摸目标。 */
+/* ================= 42. button density (footstrap values, experimental) =================
+   footstrap: ordinary buttons min-height 38px / radius 10px; section and table-row actions min-height 30px / radius 8px /
+   13px text / 12px horizontal padding. This theme used 36~40px and radius 10 for every button, so inline buttons looked
+   tall and square. Two tiers now follow footstrap: 30px for inline buttons on desktop, 34px for the page action bar,
+   32px for the rest; phones keep the 40px touch target. */
 @media (min-width: 768px) {
 	:is(#maincontent, #modal_overlay) :is(.cbi-button, .btn):not(.cbi-dropdown) {
 		min-height: 32px;
@@ -4175,7 +4444,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 		padding-bottom: 0;
 	}
 
-	/* 区块操作 / 表格行内（重启 停止 编辑 删除 这类）：footstrap 的 small 档 */
+	/* section actions and table-row actions (restart, stop, edit, delete): the footstrap small tier */
 	:is(#maincontent, #modal_overlay) :is(.cbi-section-actions, .cbi-section-table, .table) :is(.cbi-button, .btn):not(.cbi-dropdown) {
 		min-height: 30px;
 		height: auto;
@@ -4184,16 +4453,16 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 		border-radius: var(--lm-radius-chip);
 	}
 
-	/* 页面底部操作条（保存并应用 / 保存 / 重置）：比行内高一档，但仍低于原来的 40 */
+	/* page action bar (Save & Apply / Save / Reset): one step above inline buttons but below the old 40 */
 	:is(#maincontent, #modal_overlay) .cbi-page-actions > :is(.cbi-button, .btn),
 	:is(#maincontent, #modal_overlay) .cbi-page-actions > .cbi-dropdown.cbi-button-apply {
 		min-height: 34px;
 		height: auto;
 	}
 
-	/* 按钮间距：上游给 .cbi-button 只有 1px 外边距，压到 30px 高后相邻按钮只剩 2px 缝，
-	   显得挤成一坨。这里把边距归零，改用相邻兄弟 8px 左距（行内等价于 gap:8px），
-	   底部操作条则用 12px 的 gap。 */
+	/* button spacing: upstream gives .cbi-button a 1px margin, which at 30px height leaves a 2px seam that looks crowded.
+   Margins go to zero and adjacent siblings get 8px on the left (equivalent to gap:8px inline), while the action bar uses
+   a 12px gap. */
 	:is(#maincontent, #modal_overlay) :is(.cbi-section-actions, .cbi-section-table) :is(.cbi-button, .btn):not(.cbi-dropdown) {
 		margin-left: 0;
 		margin-right: 0;
@@ -4209,11 +4478,11 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	}
 }
 
-/* ================= 43. 动态列表（cbi-dynlist）权威族 =================
-   上游 cascade.css 里 dynlist 的骨架已从 base 镜像摘空。此前本文件散落 6 处
-   .cbi-dynlist、4 处 .item、3 处 .item::after、5 处 .add-item.control-group，
-   全靠「后写覆盖先写」叠出最终样子。这里按最终生效值合并成四组：
-   容器 / 条目 / 删除格 / 新增行，顺序与原有效顺序一致，不再有隐性覆盖。 */
+/* ================= 43. dynamic list (cbi-dynlist) authority =================
+   the dynlist skeleton in upstream cascade.css was emptied out of the base mirror. This file used to scatter 6
+   .cbi-dynlist rules, 4 .item rules, 3 .item::after rules and 5 .add-item.control-group rules, all layered by "later
+   wins". They are merged here into four groups by their effective values — container / entry / delete cell / add row —
+   in the original effective order, so nothing overrides anything implicitly. */
 :is(#maincontent, #modal_overlay) .cbi-dynlist {
 	display: inline-flex;
 	flex-direction: column;
@@ -4230,8 +4499,8 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	background: none;
 }
 
-/* 条目：左右内距固定（右侧 44px 留给删除格），内部是 strong + br + small 的正常流，
-   不能设 flex，否则两段文字会被拉成左右两列、注释还会被逐字断开 */
+/* entry: fixed inner padding (44px on the right for the delete cell), with strong + br + small in normal flow; it must
+   not be flex, or the two lines become two columns and the note breaks letter by letter */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .item {
 	position: relative;
 	box-sizing: border-box;
@@ -4254,7 +4523,8 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	pointer-events: auto;
 }
 
-/* 右端整块可点的删除格（×）：与条目共用上下边框，右边圆角取圆角令牌 */
+/* the clickable delete cell (×) at the right end: shares the top and bottom border with the entry and takes the radius
+   token on the right */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .item::after {
 	content: "×";
 	position: absolute;
@@ -4277,7 +4547,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	cursor: pointer;
 }
 
-/* 新增行：一行 flex（输入框 + 按钮），8px 间距、左对齐 */
+/* add row: one flex line (input plus button), 8px gap, left aligned */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item {
 	display: flex;
 	flex-wrap: wrap;
@@ -4286,7 +4556,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	justify-content: flex-start;
 }
 
-/* 非合体形态（输入框 + 文字按钮，如「添加密钥」）：行本身不套框 */
+/* non-grouped form (input plus a text button, such as "add key"): the row itself has no frame */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item:not(.control-group) {
 	margin-top: 4px;
 	padding: 0;
@@ -4308,9 +4578,9 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	white-space: nowrap;
 }
 
-/* 合体形态（输入框 + 加号）：整条描边由 §6 的 .control-group 提供，
-   这里只保证它不被 flex 列容器拉成整行；具体高度按断点写在 §40 那组里。
-   gap 必须是 0：输入框与加号要贴合共用一条描边，留缝会把整条控件拆成两块。 */
+/* grouped form (input plus sign): the outline comes from .control-group in §6, this only keeps it from being stretched
+   by the flex column; heights per breakpoint live in §40. The gap must be 0: input and plus share one outline and a gap
+   would split the control in two. */
 :is(#maincontent, #modal_overlay) .cbi-dynlist > .add-item.control-group {
 	align-self: stretch;
 	width: auto;
@@ -4319,10 +4589,10 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	gap: 0;
 }
 
-/* ================= 44. 下拉弹层的三种态（cbi-dropdown[open] 核心） =================
-   这三组选择器在本文件里分别写过 6 / 4 / 3 次，散在 §8、§12、§19、§32、§41，
-   全靠先后顺序叠出最终样子。这里按最终生效值各合成一条：弹层盒体、条目内距、
-   悬停与键盘焦点。断点专属那条（≤900 左对齐满宽）仍在原处不动。 */
+/* ================= 44. three states of the dropdown popup (cbi-dropdown[open] core) =================
+   these selector groups were written 6 / 4 / 3 times across §8, §12, §19, §32 and §41 and layered by order. They are
+   merged here by their effective values: popup box, item padding, hover and keyboard focus. The breakpoint-specific rule
+   (≤900, left aligned full width) stays where it is. */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown {
 	display: block;
 	position: absolute;
@@ -4345,8 +4615,8 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	transition: max-height 0.125s ease-in;
 }
 
-/* 字号故意不在这里定：条目的 13.5px 由 §8 的「.cbi-dropdown > ul > li,
-   .lm-select-pop > li」统一给，这里写 13px 会把它压小 */
+/* the type size is deliberately not set here: the 13.5px of items comes from §8 (`.cbi-dropdown > ul > li,
+   .lm-select-pop > li`), setting 13px here would shrink it */
 :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li {
 	min-height: 0;
 	padding: 7px 10px !important;
@@ -4365,11 +4635,11 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	color: var(--lm-text);
 }
 
-/* ================= 45. 原生 select 换皮浮层（lm-select-pop） =================
-   上一版这里有两条 body .lm-select-pop 主块（901 / 2578）与一条 li 外观块，
-   几何与 §44 的下拉弹层不一致（内距 4px 0 / 条目 9px 12px / 条目直角 / 13px）。
-   这里合并成一条，并与 §44 对齐：弹层内距 6px、条目 7px 10px、条目圆角 chip。
-   字号不写（由 §8 的 13.5px 统一给），避免又把条目压回 13。 */
+/* ================= 45. native select reskin popup (lm-select-pop) =================
+   the previous version had two body .lm-select-pop blocks (901 / 2578) and one li block whose geometry disagreed with
+   the dropdown popup in §44 (4px 0 padding, 9px 12px items, square items, 13px). Merged into one and aligned with §44:
+   6px popup padding, 7px 10px items, chip radius. The type size is left to §8's 13.5px so items are not pressed back
+   to 13. */
 body .lm-select-pop {
 	position: fixed;
 	z-index: 1200;
@@ -4386,8 +4656,8 @@ body .lm-select-pop {
 	list-style: none;
 }
 
-/* 不写 white-space：与 §44 的下拉条目一致按 normal 折行；
-   ≤900 那条会把 nowrap 放开，这里写死 nowrap 会把它压回去 */
+/* no white-space here: items wrap like the dropdown items in §44;
+   the ≤900 rule releases nowrap and a hard nowrap here would press it back */
 body .lm-select-pop > li {
 	padding: 7px 10px;
 	overflow: hidden;
@@ -4398,11 +4668,11 @@ body .lm-select-pop > li {
 	cursor: pointer;
 }
 
-/* ================= 45. 载入态转圈（.spinning）—— 本主题自己的一版 =================
-   上游 base.css 那段是 599B 的内联 SVG + mask 上色：一个 50% 透明圆环加一条 3/4 弧，
-   颜色靠 --on-color 走黑/白两档，所以暗色还要单独翻一次色。这里不用图、不用 mask，
-   直接拿描边画环：底环 --lm-border、缺口 --lm-primary，0.8s 匀速转，
-   亮暗两档的颜色由令牌自己换，不需要第二条规则。 */
+/* ================= 45. loading spinner (.spinning) — the theme's own version =================
+   the upstream block in base.css is a 599B inline SVG with mask colouring: a 50% transparent ring plus a 3/4 arc
+   coloured through --on-color in black or white, which needs a separate flip in dark mode. This one uses no image and no
+   mask: the ring is drawn with borders, the track is --lm-border, the gap is --lm-primary, it rotates at a constant
+   0.8s, and the two colour sets swap through tokens, so no second rule is needed. */
 body .spinning {
 	position: relative;
 	padding-left: 28px !important;
@@ -4426,8 +4696,8 @@ body .spinning::before {
 	animation: lm-spin 0.8s linear infinite;
 }
 
-/* 载入中的整块（视图第一个子节点就是 .spinning）居中：
-   必须 display:table 让它收成内容宽，否则块吃满整行、文字居中而图标留在最左，两者会分家 */
+/* the loading block as a whole (the view's first child is .spinning) is centred: display:table shrinks it to content
+   width, otherwise the block fills the row, the text centres, the icon stays at the far left and the two separate */
 #maincontent #view > div.spinning:first-child,
 body #modal_overlay #view > div.spinning:first-child {
 	display: table;
@@ -4440,18 +4710,18 @@ body #modal_overlay #view > div.spinning:first-child {
 	}
 }
 
-/* 系统开了「减少动态效果」时放慢而不是停转：停转会像个坏掉的圆环 */
+/* with "reduce motion" enabled the spinner slows down instead of stopping: a still ring looks broken */
 @media (prefers-reduced-motion: reduce) {
 	body .spinning::before {
 		animation-duration: 2.4s;
 	}
 }
 
-/* ---------------- 46. 页面背景（管理页 / 登录页，可配置） ----------------
-   背景由 header.ut 服务端直出：body 上打 .lm-has-bg，并内联 --lm-photo（图片）
-   与 --lm-photo-alpha（遮罩浓度，整数百分比）。
-   遮罩变量必须声明在 body 上：自定义属性里的 var() 在「声明处」就被替换，
-   写到 :root 上会固定成 :root 的兜底值，body 上内联的浓度永远读不到。 */
+/* ---------------- 46. page background (admin page / login page, configurable) ----------------
+   header.ut renders it server-side: body gets .lm-has-bg and inlines --lm-photo (the image) and --lm-photo-alpha
+   (overlay strength, integer percent). The overlay variable must be declared on body: var() inside a custom property is
+   substituted at the place of declaration, so on :root it would freeze to the :root fallback and the strength inlined on
+   body would never be read. */
 body.lm-has-bg {
 	--lm-photo-veil: rgb(243 246 251 / calc(var(--lm-photo-alpha, 50) / 100));
 	background-image: linear-gradient(var(--lm-photo-veil), var(--lm-photo-veil)), var(--lm-photo);
@@ -4463,18 +4733,18 @@ body.lm-has-bg {
 html[data-theme="dark"] body.lm-has-bg {
 	--lm-photo-veil: rgb(11 14 21 / calc(var(--lm-photo-alpha, 55) / 100));
 }
-/* 登录页那层是 position:fixed 的全屏不透明底，会把 body 的图整个盖掉 */
+/* the login page's layer is a full-screen opaque fixed background and would cover the body image completely */
 body.lm-has-bg .lm-login {
 	background: transparent;
 }
 
-/* 主题把 .alert-message 设成 display:flex，hidden 属性压不住它，
-   外观页里没报错时那条空提示会露出一个空壳 */
+/* the theme sets .alert-message to display:flex, so the hidden attribute cannot hide it and the empty notice shows as an
+   empty shell when the appearance page reports no error */
 .alert-message[hidden] {
 	display: none !important;
 }
 
-/* 系统 → Nubesca · 外观页的小件（预览缩略图 / 取图按钮 / 遮罩滑块） */
+/* System → Nubesca · appearance page bits (preview thumbnail, pick button, overlay slider) */
 .lm-bg-picker {
 	margin: 0 0 10px;
 }
@@ -4491,7 +4761,7 @@ body.lm-has-bg .lm-login {
 	gap: 8px;
 }
 
-/* .btn 自带 display:inline-flex，hidden 属性压不住，没图时「删除」也露出来了 */
+/* .btn is inline-flex, so the hidden attribute cannot hide it and "Delete" shows even without an image */
 .lm-bg-tools [hidden],
 .lm-bg-picker [hidden] {
 	display: none !important;
@@ -4517,10 +4787,10 @@ body.lm-has-bg .lm-login {
 	gap: 8px;
 }
 
-/* ---------------- 47. 毛玻璃（可选，默认关） ----------------
-   由 /etc/config/nubesca 的 theme.glass 控制，header.ut 给 body 加 .lm-glass
-   并直出 --lm-glass-blur。只罩「侧栏 / 顶栏 / 卡片」三层，输入框、下拉、弹层
-   保持不透明——它们是操作目标，糊掉会看不清字。 */
+/* ---------------- 47. frosted glass (optional, off by default) ----------------
+   controlled by theme.glass in /etc/config/nubesca; header.ut adds .lm-glass to body and inlines --lm-glass-blur. Only
+   three layers are covered (sidebar / topbar / cards); inputs, dropdowns and popups stay opaque — they are targets and
+   blur makes text unreadable. */
 body.lm-glass .lm-side,
 body.lm-glass .lm-top,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section {
@@ -4547,7 +4817,7 @@ body.lm-glass .lm-side {
 	border-right-color: rgb(255 255 255 / 0.08);
 }
 
-/* 卡片里的表格/表格头原本自带实心白，会把模糊挡死，在毛玻璃下让它们透出来 */
+/* the table and table header inside a card are solid white and block the blur; under glass they become translucent */
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section .table,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section .cbi-section-node {
 	background: transparent;
@@ -4557,10 +4827,10 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section .table > thead {
 	background: linear-gradient(180deg, color-mix(in srgb, var(--lm-primary) 6%, transparent), transparent);
 }
 
-/* 不是所有分节都有 .cbi-section 外壳：系统→管理权→SSH 密钥这类页面的卡片其实是
-   「h2 标题卡 + .cbi-section-descr 说明卡 + .cbi-section-node 分节卡」，网络诊断页
-   还把结果放在顶级 .table 里。§47 只罩 .cbi-section，这些块会留在实心白，同一个页面
-   就出现「标题是玻璃、下面两张卡是白纸」的断层，一并纳入玻璃范围。 */
+/* not every section has a .cbi-section shell: on pages such as System → Administration → SSH keys the cards are really a
+   title card plus a description card plus a section card, and the diagnostics page puts its result in a top-level
+   .table. §47 only covered .cbi-section, so those blocks stayed solid white and one page showed glassy titles above two
+   paper-white cards; they are added to the glass scope. */
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,
 body.lm-glass #maincontent #view > div > .cbi-section-node,
 body.lm-glass #maincontent #view > .cbi-section-node,
@@ -4581,18 +4851,19 @@ body.lm-glass :is(#maincontent, #modal_overlay) .table:not(.cbi-section .table) 
 	background: rgb(22 28 38 / 0.56);
 }
 
-/* 卡片标题条本身是「--lm-thead(纯白) → 透明」的渐变。卡片实心时它与白底同色看不出，
-   一旦卡片变半透明，这层不透明白就在每张卡顶部压出一条白带（像扣了张白纸盖）。
-   玻璃态里把标题条整条放空，只留原有分隔线与字号字重来分区。 */
+/* the card header strip is a gradient from --lm-thead (pure white) to transparent. It is invisible against a solid white
+   card, but once the card turns translucent that opaque white paints a white band at the top of every card (as if a sheet
+   of paper were laid on it). In glass mode the strip becomes transparent and only the existing divider, type size and
+   weight separate the parts. */
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section > h3,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section > legend,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section-node > h3 {
 	background: transparent;
 }
 
-/* 弹窗也归入玻璃族，但用比卡片高得多的不透明度（0.9）：它是操作容器，里面是表单和
-   长清单，模糊太重会看不清字。标题条与按钮条另有 --lm-surface 实心底，吸顶/吸底时
-   不会和正文糊在一起。 */
+/* modals join the glass family with a much higher opacity (0.9): they are action containers holding forms and long
+   lists and too much blur makes text unreadable. Header and button strips keep a solid --lm-surface base so they do not
+   blend into the body when stuck to top or bottom. */
 body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
 body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
 	background-color: rgb(255 255 255 / 0.9);
@@ -4607,8 +4878,9 @@ body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
 	background-color: rgb(22 28 38 / 0.92);
 }
 
-/* 多行文本域是「看内容」的，不是「点一下填个词」的单行框，玻璃态里让它也透一点，
-   太实会在两张玻璃卡中间杵一块白砖（网络诊断的结果框、日志页、计划任务）。 */
+/* a textarea is for reading content, not for typing a word into a single-line box, so it turns translucent in glass mode
+   too; a solid one would sit like a white brick between two glass cards (diagnostics result, log page, scheduled
+   tasks). */
 body.lm-glass :is(#maincontent, #modal_overlay) textarea {
 	background-color: rgb(255 255 255 / 0.8);
 	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 4px)) saturate(1.1);
@@ -4620,8 +4892,8 @@ body.lm-glass :is(#maincontent, #modal_overlay) textarea {
 	background-color: rgb(22 28 38 / 0.8);
 }
 
-/* 日志输出框（textarea#syslog / .cbi-input-textarea）另有 id 级规则给 --lm-surface-2，
-   特异性高于上面那条，得单独抬到同级才压得住。 */
+/* the log output box (textarea#syslog / .cbi-input-textarea) has its own id-level rule setting --lm-surface-2 with
+   higher specificity, so it must be raised to the same level to win */
 body.lm-glass #maincontent textarea#syslog,
 body.lm-glass #maincontent textarea.cbi-input-textarea,
 body.lm-glass #modal_overlay textarea.cbi-input-textarea {
@@ -4637,9 +4909,9 @@ body.lm-glass #modal_overlay textarea.cbi-input-textarea {
 	background-color: rgb(22 28 38 / 0.8);
 }
 
-/* 系统 → 计划任务：页面是「h2 + 说明 + 一整个 textarea + 操作条」，正文没有
-   .cbi-section 外壳，文本框直接压在页面背景上，看着像从卡片里掉出来的。
-   补一张与其它卡同规格的容器（玻璃态下同底），让编辑区回到卡片体系里。 */
+/* System → Scheduled Tasks: the page is "h2 + description + one textarea + action bar" with no .cbi-section around the
+   body, so the textarea sits straight on the page background and looks like it fell out of a card. A container with the
+   same spec as the other cards (same base under glass) puts the editing area back into the card system. */
 body #maincontent #view > p:has(> textarea) {
 	margin: 0 0 18px;
 	padding: 14px;
@@ -4666,7 +4938,7 @@ body.lm-glass #maincontent #view > p:has(> textarea) {
 	background: rgb(22 28 38 / 0.56);
 }
 
-/* ---------------- 48. 外观参数控件（主色色块 / 取值徽标） ---------------- */
+/* ---------------- 48. appearance controls (accent swatch / value badge) ---------------- */
 .lm-swatches {
 	display: flex;
 	flex-wrap: wrap;
@@ -4718,18 +4990,20 @@ body.lm-glass #maincontent #view > p:has(> textarea) {
 	font-family: var(--bs-font-monospace);
 	font-size: 12.5px;
 }
-/* 外观页用 hidden 收起来的「模糊强度」等行：.cbi-value 是 flex，hidden 属性压不住 */
+/* rows such as "blur strength" collapsed with hidden on the appearance page: .cbi-value is flex, so the hidden
+   attribute cannot hide it */
 .cbi-value[hidden] {
 	display: none !important;
 }
 
-/* 原生 range / checkbox 的强调色跟主色走（Chrome 默认蓝与自定义主色冲突） */
+/* the accent of native range and checkbox follows the accent colour (Chrome's default blue clashes with a custom
+   accent) */
 body input[type="range"],
 body input[type="checkbox"] {
 	accent-color: var(--lm-primary);
 }
 
-/* 滑杆自绘：原生 accent-color 会带一条近黑的未填充轨道，与主题不搭 */
+/* custom slider: native accent-color draws a near-black unfilled track that does not fit the theme */
 body .lm-bg-dim input[type="range"] {
 	-webkit-appearance: none;
 	appearance: none;
@@ -4760,7 +5034,7 @@ body .lm-bg-dim input[type="range"]::-moz-range-thumb {
 	background: var(--lm-primary);
 }
 
-/* 输入框通用的 min-height:38px 会把滑杆撑成胖胶囊，这里压回 6px 细轨 */
+/* the input-wide min-height:38px turns the slider into a fat pill, so it is pressed back to a 6px thin track */
 body .lm-bg-dim input[type="range"] {
 	height: 6px !important;
 	min-height: 0 !important;
@@ -4768,8 +5042,8 @@ body .lm-bg-dim input[type="range"] {
 	margin: 14px 0;
 }
 
-/* 毛玻璃补齐：页内标题卡（h2 上下两片）、底部操作条也要跟着玻璃化，
-   否则一页里会出现「卡片是玻璃、标题卡和操作条是实心白」的断层 */
+/* glass completion: the in-page title card (both h2 halves) and the bottom action bar must go glass too, otherwise one
+   page shows glassy cards next to a solid white title card and action bar */
 body.lm-glass :is(#maincontent, #modal_overlay) h2,
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + p,
@@ -4792,7 +5066,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	border-color: rgb(255 255 255 / 0.08);
 }
 
-/* 模糊强度预览条：左半原图、右半当前玻璃层，拖滑杆能直接看出差别 */
+/* blur preview strip: original on the left, current glass on the right, dragging the slider shows the difference */
 .lm-glass-preview {
 	position: relative;
 	width: 100%;
@@ -4834,8 +5108,8 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	left: calc(50% + 8px);
 }
 
-/* 每行的「恢复默认」：与站内其它按钮同一套几何（普通档 38px / 圆角 10 / 字号 13），
-   只加 flex:0 0 auto 免得被滑杆行挤扁——外观页上一排按钮必须和其它页长得一样 */
+/* the per-row "reset": the same geometry as other buttons on the site (38px standard, radius 10, 13px text) plus
+   flex:0 0 auto so it is not squeezed by the slider row — buttons on the appearance page must look like the rest */
 .lm-bg-dim .lm-reset-btn,
 .lm-inline .lm-reset-btn {
 	flex: 0 0 auto;
@@ -4850,10 +5124,10 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	color: var(--bs-warning-text-emphasis);
 }
 
-/* ---------------- 47b. 毛玻璃下侧栏选中项 ----------------
-   玻璃把侧栏底冲成半透明后，选中子项那层 8% 主色底几乎与周围融在一起，
-   当前所在页只剩字重能认出来。这里给选中行换成实色浅主色 + 主色内描边
-   （只动底色与描边，字色仍是 --lm-primary-strong），毛玻璃开着也能一眼定位。 */
+/* ---------------- 47b. sidebar selection under frosted glass ----------------
+   once the glass makes the sidebar base translucent, the 8% accent wash of the selected item blends into its surroundings
+   and only the weight identifies the current page. The selected row gets a solid tinted accent background plus an inset
+   accent border (background and border only; the text colour stays --lm-primary-strong) so it is obvious with glass on. */
 body.lm-glass .lm-side .lm-list a.is-active {
 	background: color-mix(in srgb, var(--lm-primary) 16%, #fff);
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lm-primary) 34%, transparent);
@@ -4874,12 +5148,13 @@ body.lm-glass .lm-side .lm-list a.is-active:hover {
 	background: color-mix(in srgb, var(--lm-primary) 38%, #101720);
 }
 
-/* ---------------- 49. 玻璃态收口（表头 / 标题条拼接 / 侧栏选中项 / 诊断页按钮） ----------------
-   这一节都是「图片一花就看得出不对」的边角：只有毛玻璃开着才暴露，实心白时被同色遮住。 */
+/* ---------------- 49. glass clean-up (table headers / title strip seams / sidebar selection / diagnostics buttons) ----
+   this section covers the corners that only look wrong once an image is behind them: invisible on solid white, exposed
+   under glass. */
 
-/* 49a. 表头单元格原本是 --lm-surface-2 实心（rgb(241,245,250)），压在玻璃卡上就是一条灰白带，
-   与卡片其余部分对不上，背景图左冷右暖时看着像「左右浓淡不一」。玻璃态改透明，
-   只留 6% 主色淡染来区分表头与表体。 */
+/* 49a. header cells used to be solid --lm-surface-2 (rgb(241,245,250)) which reads as a grey-white band on a glass card
+   and does not match the rest; with a cool-to-warm background it looks uneven left to right. In glass mode they turn
+   transparent with a 6% accent wash to separate header from body. */
 body.lm-glass :is(#maincontent, #modal_overlay) .table th,
 body.lm-glass :is(#maincontent, #modal_overlay) .table > thead > tr > th,
 body.lm-glass :is(#maincontent, #modal_overlay) .table .th {
@@ -4887,9 +5162,10 @@ body.lm-glass :is(#maincontent, #modal_overlay) .table .th {
 	background-image: linear-gradient(180deg, color-mix(in srgb, var(--lm-primary) 6%, transparent), transparent) !important;
 }
 
-/* 49b. 「h2 标题 + 紧跟一行说明」在上游是两个兄弟块，各拿各的 60% 白、各糊各的背后：
-   上面那块糊到的是浅天空，下面那块糊到的是山体，于是同一张卡一半亮一半暗。
-   玻璃态把两块拼成一张——中间圆角抹平、白度一起提到 72%，把背景差异压到看不出。 */
+/* 49b. "h2 title plus one description line" are two sibling blocks upstream, each taking its own 60% white and blurring
+   what is behind it: the upper block blurs light sky, the lower one blurs the hillside, so one card is half bright and
+   half dark. In glass mode the two are joined into one card — the radius between them is smoothed and the whiteness
+   raised to 72% to hide the difference. */
 body.lm-glass :is(#maincontent, #modal_overlay) h2:has(+ .cbi-map-descr) {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
@@ -4912,29 +5188,33 @@ body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr {
 }
 
 
-/* 49d. 网络诊断那行三个按钮高度不一（两个下拉 40px、Nslookup 30px），旁边的输入框是 36px，
-   一行里三种高度。这一族统一收成 36，与输入框齐平。 */
+/* 49d. the three buttons on the diagnostics row have different heights (two dropdowns at 40px, Nslookup at 30px)
+   beside a 36px input: three heights in one row. This family is unified at 36 to match the input. */
 body :is(#maincontent, #modal_overlay) .diag-action .btn,
 body :is(#maincontent, #modal_overlay) .diag-action .cbi-button {
-	/* 这一族里 .cbi-button-action 自带 min-height:30px，普通声明压不住，得抬权重 */
+	/* inside this family .cbi-button-action carries min-height:30px and a plain declaration loses, so specificity is
+   raised */
 	height: 36px !important;
 	min-height: 36px !important;
 }
 
-/* 49e. 卡片里直接放多行文本域时（网络诊断的结果框），四边内距统一 14px，与其它卡的边距一致。 */
+/* 49e. when a textarea sits directly in a card (the diagnostics result box) the padding is 14px on all four sides, like
+   other cards. */
 body :is(#maincontent, #modal_overlay) .cbi-section:has(> div > textarea),
 body :is(#maincontent, #modal_overlay) .cbi-section:has(> textarea) {
-	/* 这类卡的四边不齐（上 12、右下左 14）来自上游分块声明，逐边覆盖不现实，直接锁 14 */
+	/* the uneven padding of such cards (12 top, 14 elsewhere) comes from upstream block declarations, so overriding side
+   by side is not practical; it is locked to 14 */
 	padding: 14px !important;
 }
 
-/* 49f. 小屏弹窗的标题条 / 按钮条用负 margin 撑满卡片（-16px 抵 padding 16px），
-   但上游 `#modal_overlay > .modal > *{max-width:100%}` 把它们又卡在 content-box 宽度上，
-   右侧于是短掉 32px，看起来「标题条和按钮条整体偏左」。把 max-width 放开。 */
+/* 49f. the header and button strips of small-screen modals fill the card with negative margins (-16px against padding
+   16px), but upstream's `#modal_overlay > .modal > *{max-width:100%}` clamps them to the content-box width, so the right
+   side is 32px short and the strips look shifted left. max-width is released here. */
 @media (max-width: 600px) {
-	/* 全站唯一的例外：小屏弹窗自己就是滚动容器，标题条/按钮条靠「100% + 32px」撑到卡片两边，
-	   多出 8px 的滚动槽就必然短 8px（再撑过去又会顶出横向滚动条）。所以这里不占槽——
-	   手指滑动、滚轮、触控板照常。其它所有容器一律吃上面的全局细滚动条，不许各自隐藏。 */
+	/* the single exception site-wide: a small-screen modal is its own scroll container, so the header and button strips
+   reach the card edges with "100% + 32px"; an 8px scrollbar gutter would cut 8px, and reaching further would add a
+   horizontal scrollbar. They therefore take no gutter — finger, wheel and trackpad work as usual. Every other container
+   uses the global thin scrollbar and none hides its own. */
 	#modal_overlay .modal.cbi-modal {
 		scrollbar-width: none;
 	}

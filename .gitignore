@@ -1,4 +1,4 @@
-# 打包产物
+# Build output
 *.ipk
 *.apk
 *.o
@@ -6,12 +6,12 @@
 /bin/
 /build/
 
-# 本地开发脚手架（部署脚本、图标生成脚本、补丁脚本、历史备份）
+# Local dev scaffolding (deploy, icon, patch scripts, backups)
 _backup/
 preview/
 _*.py
 
-# 编辑器 / 系统垃圾
+# Editor / OS junk
 *.tmp
 *.bak
 *.orig

@@ -4,28 +4,28 @@
 'require uci';
 'require rpc';
 
-/* Nubesca · 外观（系统 → Nubesca）
- * 只做两件事：管理页背景、登录页背景。两个 slot 存在 /etc/config/nubesca：
+/* Nubesca · appearance (System → Nubesca)
+ * Only two backgrounds: admin page and login page. Both slots live in /etc/config/nubesca:
  *   config background 'admin'
- *       option enabled '0'        # 开关
- *       option source  'custom'   # custom = 本地上传的图，bing = Bing 每日图
- *       option dim     '50'       # 遮罩浓度 5~95
- * 上传落到 /etc/nubesca/<slot>-bg，由 /cgi-bin/nubesca-bg 投递；
- * Bing 走 /cgi-bin/nubesca-bing（解析出地址后 302 到 bing.com 的原图）。
- * 背景由 header.ut 服务端直出，所以保存后要刷新一次页面才看到效果。 */
+ *       option enabled '0'        # on/off
+ *       option source  'custom'   # custom = uploaded image, bing = Bing daily image
+ *       option dim     '50'       # overlay strength, 5~95
+ * Uploads land in /etc/nubesca/<slot>-bg and are served by /cgi-bin/nubesca-bg;
+ * Bing goes through /cgi-bin/nubesca-bing (resolve the URL, then 302 to the original image).
+ * header.ut renders the background server-side, so one page reload is needed after saving. */
 
 const SLOTS = [
 	{ id: 'admin', title: _('管理页背景'), desc: _('显示在所有管理页的侧栏与卡片后面。') },
 	{ id: 'login', title: _('登录页背景'), desc: _('显示在登录卡片后面；会话过期重新登录时同样生效。') }
 ];
 
-/* 主题参数存在同一份 /etc/config/nubesca 的 theme 节：
- *   option primary ''      # 六位十六进制主色，空 = 用 tokens.css 自带的蓝
- *   option oncolor ''      # 实心主色底上的字色，空 = 由亮度算
- *   option radius '16'     # 卡片圆角基准，其余圆角按比例派生
- *   option rail   '264'    # 侧栏宽度
- *   option glass  '0'      # 毛玻璃开关
- *   option blur   '14'     # 毛玻璃模糊半径 */
+/* Theme parameters live in the theme section of the same /etc/config/nubesca:
+ *   option primary ''      # six-digit hex accent; empty = the blue from tokens.css
+ *   option oncolor ''      # text colour on solid accent fills; empty = derived from luminance
+ *   option radius '16'     # card radius baseline, the other radii derive from it
+ *   option rail   '264'    # sidebar width
+ *   option glass  '0'      # frosted glass on/off
+ *   option blur   '14'     # frosted glass blur radius */
 const THEME_DEFAULTS = { primary: '', oncolor: '', radius: 16, rail: 264, glass: false, blur: 14 };
 
 const PRESETS = [
@@ -51,7 +51,7 @@ function hexRgb(hex) {
 	];
 }
 
-/* 和 header.ut 里那段同样的算法：先算亮度，再决定主色底上写字用白还是近黑 */
+/* same algorithm as in header.ut: measure luminance first, then pick white or near-black text on the accent fill */
 function onColorFor(hex, forced) {
 	if (forced)
 		return forced;
@@ -106,7 +106,7 @@ function themeCss(t) {
 	return css;
 }
 
-/* 预览直接改页面上的变量表，保存前就能看到效果（主色、圆角、侧栏宽度都是即时重排） */
+/* the preview writes the page variable table directly, so accent, radius and rail width reflow before saving */
 function paintTheme(t) {
 	let tag = document.getElementById('lm-theme-vars');
 
@@ -126,9 +126,9 @@ const callFileRemove = rpc.declare({
 	params: [ 'path' ]
 });
 
-/* 这套 LuCI（26.358）的 uci.js 只有 save()，没有 commit()：save() 只把改动投到
-   ubus uci set，落在 /tmp/.uci 暂存里，不 commit 就永远写不进 /etc/config。
-   所以写入直接走 ubus 的 uci.set + uci.commit 两个方法（ACL 里两条都授了）。 */
+/* On this LuCI (26.358) uci.js has save() but no commit(): save() only issues
+   ubus uci set, which stays staged in /tmp/.uci and never reaches /etc/config.
+   Writes therefore go straight through the ubus methods uci.set + uci.commit (both granted in the ACL). */
 const callUciSet = rpc.declare({
 	object: 'uci',
 	method: 'set',
@@ -143,14 +143,14 @@ const callUciCommit = rpc.declare({
 	reject: true
 });
 
-/* 上传走 LuCI 自带的 cgi-upload，图片投递走主题自己的 cgi 脚本 */
+/* uploads use LuCI's built-in cgi-upload; image delivery uses the theme's own CGI script */
 function cgiDir() {
 	return String(L.env.cgi_base || '/cgi-bin/luci').replace(/\/luci$/, '');
 }
 
 const IMAGE_PATH = (slot) => '/etc/nubesca/' + slot + '-bg';
 const IMAGE_URL = (slot) => cgiDir() + '/nubesca-bg?slot=' + slot + '&v=' + Date.now();
-/* 主题自带的默认图，随包放在 media/bg 下，不需要上传、也不依赖外网 */
+/* the bundled default image ships in media/bg: no upload and no network dependency */
 const MEDIA = String(L.env.media || '/luci-static/nubesca').replace(/\/$/, '');
 const DEFAULT_URL = (slot) => MEDIA + '/bg/' + slot + '.jpg';
 
@@ -196,7 +196,7 @@ return view.extend({
 			};
 		});
 
-		/* 主题参数与背景放同一页：主色 / 圆角 / 侧栏宽度 / 毛玻璃 */
+		/* theme parameters and backgrounds share one page: accent / radius / rail width / frosted glass */
 		const th = {
 			primary: uci.get('nubesca', 'theme', 'primary') || '',
 			oncolor: uci.get('nubesca', 'theme', 'oncolor') || '',
@@ -208,10 +208,10 @@ return view.extend({
 
 		state.theme = th;
 
-		/* 毛玻璃只有在「至少一张背景图被启用」时才有意义：没图时开关置灰并给提示，
-		   同时把已存的 glass 按关闭预览，避免用户以为生效了。
-		   反过来，用户在本页把背景打开时顺手把毛玻璃一起打开（只是预览态，
-		   仍然要点保存才写配置），省得背景开了却觉得「什么也没变」。 */
+		/* frosted glass only makes sense when at least one background is enabled: without one the switch
+		   is greyed out with a hint and a stored "glass" flag only previews as off, so nobody assumes it works.
+		   Conversely, enabling a background here also turns the glass preview on (preview only, saving is
+		   still required) so the page does not look unchanged. */
 		const glassCtl = { box: null, hint: null, blurRow: null };
 
 		function anyBgEnabled() {
@@ -243,7 +243,7 @@ return view.extend({
 				glassCtl.hint.hidden = on;
 		}
 
-		/* 每行都配一个「恢复默认」，不让用户靠记忆记 16 / 264 / 14 这几个数 */
+		/* every row gets a "reset" control so users do not have to remember 16 / 264 / 14 */
 		function resetButton(title, fn) {
 			return E('button', {
 				'class': 'btn cbi-button lm-reset-btn', type: 'button', title: title,
@@ -341,8 +341,8 @@ return view.extend({
 				}
 			});
 
-			/* 模糊强度在「大片纯色渐变天空」上肉眼看不出差别，所以给一条带山影的样张：
-			   左半原图、右半罩上当前玻璃层，拖滑杆时右半会实时变糊 */
+			/* blur strength is invisible on a flat gradient sky, so the sample carries a mountain ridge:
+			   the left half is the original, the right half wears the current glass layer and blurs live while dragging */
 			const previewImg = (state.admin && state.admin.source === 'bing')
 				? cgiDir() + '/nubesca-bing'
 				: DEFAULT_URL('admin');
@@ -473,8 +473,8 @@ return view.extend({
 			const dropBtn = E('button', { 'class': 'btn cbi-button-negative', type: 'button', hidden: true }, _('删除'));
 			const errBox = E('div', { 'class': 'alert-message warning', hidden: true });
 
-			/* 预览跟着「来源」走：默认图 / Bing 直接给地址；本地上传才看有没有文件。
-			   「删除」只在真有上传文件时露出来，「选择图片」始终可用（换来源后仍能换图）。 */
+			/* previews follow the source: the default image and Bing resolve to a URL, only uploads care about a file.
+			   "Delete" appears only when an upload exists; "Choose image" stays enabled so the source can be switched later. */
 			function paintPreview() {
 				dropBtn.hidden = !st.hasUpload;
 
@@ -564,15 +564,15 @@ return view.extend({
 				}
 			});
 
-			/* 同上：布尔属性走 DOM 属性赋值，别用 E() 的字面量 */
+			/* as above: set boolean attributes on the DOM node, never through E() literals */
 			enableBox.checked = st.enabled;
 
 			const optDefault = E('option', { value: 'default' }, _('自带的默认图'));
 			const optCustom = E('option', { value: 'custom' }, _('本地上传的图片'));
 			const optBing = E('option', { value: 'bing' }, _('Bing 每日图'));
 
-			/* 不能用 E() 的 selected: 布尔写法——LuCI 的 E() 会把 false 也写成属性，
-			   几个 option 都成了 selected，浏览器取最后一个 */
+			/* E() cannot take a boolean selected: — it writes the attribute even for false, which made
+			   several options "selected" and the browser picks the last one */
 			optDefault.selected = !(st.source === 'custom' || st.source === 'bing');
 			optCustom.selected = (st.source === 'custom');
 			optBing.selected = (st.source === 'bing');

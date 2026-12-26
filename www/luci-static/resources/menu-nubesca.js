@@ -1,12 +1,12 @@
-/* Nubesca · 侧边栏菜单（普通脚本 + mtime 版本参数，避免模块缓存）
- * - 顶层根节点自动对齐（admin 作用域前后都能正确拼 URL）
- * - 分组可折叠，当前路径自动展开并高亮
- * - 当前页的兄弟页面渲染为内容区顶部标签
+/* Nubesca · sidebar menu (plain script plus an mtime cache-buster instead of module caching)
+ * - the top-level root node is resolved automatically (URLs are correct with and without the admin scope)
+ * - groups collapse, the current path expands and is highlighted
+ * - sibling pages of the current page render as tabs above the content
  */
 (function () {
 	'use strict';
 
-	/* LuCI 的 L 是全局词法标识符，不一定挂在 window 上，需要延迟解析 */
+	/* LuCI's L is a global lexical binding and not necessarily on window, so resolve it lazily */
 	var LG = null;
 
 	function resolveL() {
@@ -38,7 +38,7 @@
 			});
 	}
 
-	/* 顶层节点只是 firstchild 壳（admin 作用域），向下钻到真正的模块列表 */
+	/* the top-level node is only a firstchild shell (the admin scope); drill down to the real module list */
 	function topItems(tree) {
 		var node = tree;
 		var guard = 0;
@@ -53,7 +53,7 @@
 				return kids;
 
 			var next = node.children[raw[0]];
-			/* 只有“壳”节点（无 title / firstchild）才继续下钻 */
+			/* keep drilling only through shell nodes (no title, has firstchild) */
 			if (next && !next.title && kids.length === 0) {
 				node = next;
 				continue;
@@ -65,7 +65,7 @@
 		return [];
 	}
 
-	/* 按 dispatch 路径在菜单树里下钻 */
+	/* walk the menu tree along the dispatch path */
 	function walk(tree, path) {
 		var node = tree;
 
@@ -88,7 +88,7 @@
 		return true;
 	}
 
-	/* 顶层分组图标（内联 SVG，stroke 1.7 与主题图标同风格，不依赖外网） */
+	/* top-level group icons (inline SVG, stroke 1.7 to match the theme icons, no external assets) */
 	var ICONS = {
 		status: '<circle cx="12" cy="12" r="8.4"/><path d="M12 7.6V12l3.1 1.9"/>',
 		system: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.2 9.2h5.6v5.6H9.2z"/><path d="M9.2 2.6v1.4M14.8 2.6v1.4M9.2 20v1.4M14.8 20v1.4M2.6 9.2H4M2.6 14.8H4M20 9.2h1.4M20 14.8h1.4"/>',
@@ -131,14 +131,14 @@
 
 			var items = topItems(tree);
 
-			/* 只有一个顶层壳节点（admin）时摊平为模块分组 */
+			/* with a single top-level shell (admin), flatten it into module groups */
 			if (items.length === 1) {
 				var kids = childList(items[0]);
 				if (kids.length > 1)
 					items = kids;
 			}
 
-			/* 菜单树的根与实际 dispatch 路径的偏移，用于拼接正确 URL */
+			/* offset between the menu root and the real dispatch path, used to build correct URLs */
 			var names = items.map(function (n) { return n.name; });
 			var rootPrefix = (path.length && names.indexOf(path[0]) < 0) ? [path[0]] : [];
 
@@ -163,7 +163,7 @@
 					head.addEventListener('click', function () {
 						var willOpen = !group.classList.contains('is-open');
 
-						/* 手风琴：展开一个分组时，关闭其它已展开的分组 */
+						/* accordion: opening one group closes the others */
 						Array.prototype.forEach.call(nav.querySelectorAll('.lm-group.is-open'), function (other) {
 							if (other === group)
 								return;
@@ -218,7 +218,7 @@
 		});
 	}
 
-	/* 只渲染当前页的子页标签（系统日志 / 内核日志 之类），模块级那排与侧边栏重复，不再显示 */
+	/* only render child-page tabs of the current page (system log, kernel log); the module-level row duplicates the sidebar and stays hidden */
 	function renderTabs(tree, path) {
 		var box = document.querySelector('#nubesca-tabs');
 		if (!box || path.length < 4) {

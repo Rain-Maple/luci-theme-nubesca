@@ -1,14 +1,14 @@
 /* ============================================================
    Nubesca · design tokens
-   Bootstrap 5.3 变量体系 + LuCI 变量重映射
+   Bootstrap 5.3 variable set + LuCI variable remapping
    ------------------------------------------------------------
-   加载顺序：css/base.css → tokens.css → nubesca.css
+   Load order: css/base.css → tokens.css → nubesca.css
    ============================================================ */
 
 :root {
 	color-scheme: light;
 
-	/* ---------- Bootstrap 5.3 语义色 ---------- */
+	/* ---------- Bootstrap 5.3 semantic colours ---------- */
 	--bs-primary: #2169eb;
 	--bs-primary-rgb: 33, 105, 235;
 	--bs-primary-text-emphasis: #184aa5;
@@ -39,7 +39,7 @@
 	--bs-info-bg-subtle: #e6f0ff;
 	--bs-info-border-subtle: #c9defb;
 
-	/* ---------- Bootstrap 5.3 表面 / 文本 / 边框（B 档：实心面，无毛玻璃） ---------- */
+	/* ---------- Bootstrap 5.3 surface / text / border (solid surfaces, no frosted glass) ---------- */
 	--bs-body-bg: #F7FAFC;
 	--bs-body-color: #1F2937;
 	--bs-secondary-color: #1F2937;
@@ -51,7 +51,7 @@
 	--bs-card-cap-bg: transparent;
 	--bs-card-border-color: #DEE7F0;
 
-	/* ---------- Bootstrap 5.3 圆角 / 阴影 / 间距 ---------- */
+	/* ---------- Bootstrap 5.3 radius / shadow / spacing ---------- */
 	--bs-border-radius-sm: 8px;
 	--bs-border-radius: 12px;
 	--bs-border-radius-lg: 16px;
@@ -67,7 +67,7 @@
 		"Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
 	--bs-font-monospace: "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
 
-	/* ---------- Nubesca 私有别名（组件层使用） ---------- */
+	/* ---------- Nubesca aliases used by the component layer ---------- */
 	--lm-bg: var(--bs-body-bg);
 	--lm-surface: var(--bs-card-bg);
 	--lm-surface-2: #f1f5fa;
@@ -86,7 +86,7 @@
 	--lm-primary-strong: var(--bs-primary-text-emphasis);
 	--lm-primary-soft: var(--bs-primary-bg-subtle);
 	--lm-success-solid: #22c55e;
-	/* 「保存并应用」一类的页面主操作：浅主色底 + 主色文字 */
+	/* page-level primary actions such as Save & Apply: tinted accent background with accent text */
 	--lm-apply-bg: var(--bs-primary-bg-subtle);
 	--lm-apply-bg-hover: #e2e8fd;
 	--lm-apply-fg: var(--bs-primary-text-emphasis);
@@ -96,8 +96,10 @@
 	--lm-hover: rgba(33, 105, 235, 0.055);
 	--lm-ring: rgba(33, 105, 235, 0.18);
 	--lm-popover: #ffffff;
-	/* 滚动条（全站唯一来源）：槽 8px，thumb 只画 4px —— 差值交给透明描边（(8-4)/2 正好整数，居中对齐），槽本身透明，
-	   所以看起来只是一条细线。颜色从主色派生，跟随主题色，不写死。 */
+	/* Scrollbar (single source site-wide): an 8px track with a 4px thumb — the difference is
+	   absorbed by a transparent border ((8-4)/2 is a whole number, so it stays centred) and the
+	   track itself is transparent, so only a thin line shows. Colours derive from the accent,
+	   they follow the theme and are never hard-coded. */
 	--lm-scrollbar-w: 8px;
 	--lm-scrollbar-thumb-w: 4px;
 	--lm-scrollbar-inset: calc((var(--lm-scrollbar-w) - var(--lm-scrollbar-thumb-w)) / 2);
@@ -106,37 +108,37 @@
 	--lm-scrollbar-thumb-hover: color-mix(in srgb, var(--lm-primary) 52%, transparent);
 	--lm-scrollbar-thumb-active: color-mix(in srgb, var(--lm-primary) 70%, transparent);
 	--lm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-	--lm-radius: 16px;        /* 卡片、面板 */
-	--lm-radius-sm: 12px;     /* 表头块、日志框、次级卡片 */
-	/* 圆角档位：全站只认这七档，禁止在 nubesca.css 里写死 px */
-	--lm-radius-2xs: 4px;     /* 复选框等 16px 小方块 */
-	--lm-radius-xs: 6px;      /* 极小徽标、键帽 */
-	--lm-radius-chip: 8px;    /* 小徽标、行内按钮、侧栏子项 */
-	--lm-radius-btn: 10px;    /* 按钮 / 下拉 / 输入框 */
-	--lm-radius-md: 14px;     /* 页签胶囊、弹层 */
-	--lm-radius-xl: 18px;     /* 顶栏、底部抽屉 */
-	--lm-radius-pill: 999px;  /* 胶囊：开关、徽标、进度条、滚动条 */
+	--lm-radius: 16px;        /* cards, panels */
+	--lm-radius-sm: 12px;     /* table header blocks, log boxes, secondary cards */
+	/* radius scale: these seven steps only, never hard-code px in nubesca.css */
+	--lm-radius-2xs: 4px;     /* 16px squares such as checkboxes */
+	--lm-radius-xs: 6px;      /* tiny badges, key caps */
+	--lm-radius-chip: 8px;    /* small badges, inline buttons, sidebar child items */
+	--lm-radius-btn: 10px;    /* buttons / dropdowns / inputs */
+	--lm-radius-md: 14px;     /* tab pills, popovers */
+	--lm-radius-xl: 18px;     /* topbar, bottom sheet */
+	--lm-radius-pill: 999px;  /* pills: switches, badges, progress bars, scrollbars */
 	--lm-shadow-sm: var(--bs-box-shadow-sm);
 	--lm-shadow: var(--bs-box-shadow);
 	--lm-shadow-lg: var(--bs-box-shadow-lg);
 	--lm-sidebar-w: 264px;
 	--lm-topbar-h: 62px;
-	/* 侧边栏底栏与内容区页脚共用高度，保证两者文字/按钮同一水平线 */
+	/* the sidebar footer and the content footer share one height so their text and buttons sit on the same line */
 	--lm-foot-h: 60px;
 
-	/* 页面底：B 档改成纯色，不再用光晕渐变 */
+	/* page background: a flat colour now, the glow gradient is gone */
 	--lm-app-bg: #F7FAFC;
 
-	/* 标签条（胶囊分组） */
+	/* tab strip (pill groups) */
 	--lm-tabbar-bg: #eef4fb;
 	--lm-tabbar-border: #DEE7F0;
 	--lm-tab-fg: #1F2937;
-	/* 选中页签与「保存并应用」、顶栏指示器共用同一套「实心主色 + on-primary 字」 */
+	/* the selected tab, Save & Apply and the topbar indicator share one "solid accent + on-primary text" set */
 	--lm-tab-active-bg: var(--bs-primary);
 	--lm-tab-active-fg: var(--on-primary-color);
 	--lm-tab-active-shadow: 0 1px 2px rgba(21, 33, 58, 0.18), 0 4px 12px -4px rgba(21, 33, 58, 0.28);
 
-	/* ---------- 重映射 LuCI 变量，让原生组件继承 Nubesca 配色 ---------- */
+	/* ---------- remap LuCI variables so native components inherit the Nubesca palette ---------- */
 	--background-color-h: 218;
 	--background-color-s: 48%;
 	--background-color-l: 97%;
@@ -149,13 +151,13 @@
 	--border-color-s: 38%;
 	--border-color-l: 93%;
 
-	/* 主色的三档明度也必须是 --bs-primary 的派生：改主色后进度条、实心按钮的下压色一起走，
-	   否则会出现「青绿进度条接一截深蓝」这种双色条 */
+	/* the three accent shades must also derive from --bs-primary, so progress bars and pressed
+	   solid buttons follow a new accent; otherwise a teal bar ends in a strip of navy */
 	--primary-color-high: var(--bs-primary);
 	--primary-color-medium: color-mix(in srgb, var(--bs-primary) 82%, #000);
 	--primary-color-low: color-mix(in srgb, var(--bs-primary) 68%, #000);
 	--on-primary-color: #ffffff;
-	/* 品牌标里那颗点：主色底上的暖黄信号灯，亮暗两套共用同一支（在主色上都有足够对比） */
+	/* the dot in the brand mark: a warm yellow light on the accent, shared by light and dark (enough contrast either way) */
 	--lm-mark-dot: #ffd166;
 
 	--error-color-high-rgb: 239, 68, 68;
@@ -184,11 +186,11 @@
 
 	--disabled-opacity: 0.55;
 
-	/* ---------- 上游派生令牌（批次 13 从 base.css 的 :root 迁入） ----------
-	   上游用「基色 h/s/l + 一个 delta-l 符号 + 若干 calc(%)」拼出整套
-	   --background-color-* / --text-color-* / --border-color-* 四档明暗。
-	   base.css 的 :root 已整块下线，公式原样搬到这里，最终取值仍由上面的
-	   基色令牌决定（CSS 变量延迟解析，所以 h/s/l 必须先在本文件里定义）。 */
+	/* ---------- derived upstream tokens (moved here from the :root block in base.css) ----------
+	   upstream builds --background-color-* / --text-color-* / --border-color-* from a base h/s/l,
+	   a delta-l sign and a few calc() percentages. The :root block in base.css is gone and the
+	   formulas moved here; the final values still come from the base colour tokens above
+	   (CSS variables resolve lazily, so h/s/l must be defined in this file first). */
 	--background-color-delta-l-sign: -1;
 	--background-color-high-hsl: var(--background-color-h),var(--background-color-s),var(--background-color-l);
 	--background-color-high: hsl(var(--background-color-high-hsl));
@@ -216,7 +218,7 @@
 	--border-color-low: hsl(var(--border-color-low-hsl));
 }
 
-/* ---------- 暗色（Bootstrap data-bs-theme + LuCI data-darkmode 双轨） ---------- */
+/* ---------- dark mode (Bootstrap data-bs-theme and LuCI data-darkmode) ---------- */
 :root[data-theme="dark"],
 :root[data-darkmode="true"] {
 	color-scheme: dark;
@@ -286,16 +288,16 @@
 	--lm-switch-thumb: rgba(255, 255, 255, 0.18);
 	--lm-switch-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
 	--lm-popover: #1e2530;
-	/* 深色底要更亮才看得见，浓度单独给，其余令牌沿用亮色那套 */
+	/* dark surfaces need more lift to stay visible: the strength is set separately, the other tokens follow light mode */
 	--lm-scrollbar-thumb: color-mix(in srgb, var(--lm-primary) 58%, transparent);
 	--lm-scrollbar-thumb-hover: color-mix(in srgb, var(--lm-primary) 78%, transparent);
 	--lm-scrollbar-thumb-active: var(--lm-primary);
 	--lm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e9cb3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
-	/* 页面底：B 档改成纯色，不再用光晕渐变 */
+	/* page background: a flat colour now, the glow gradient is gone */
 	--lm-app-bg: #161b22;
 
-	/* 标签条：实心面板 + 亮灰选中块 */
+	/* tab strip: solid panel with a light grey selected block */
 	--lm-tabbar-bg: #1e2530;
 	--lm-tabbar-border: #333b48;
 	--lm-tab-fg: #cfcfcf;
@@ -343,7 +345,7 @@
 
 	--disabled-opacity: 0.45;
 
-	/* 上游派生令牌的符号位（暗色下：文字往上提亮，背景/边框往下压暗） */
+	/* sign of the derived upstream tokens (dark mode: text goes up in lightness, background and borders go down) */
 	--background-color-delta-l-sign: 1;
 	--border-color-delta-l-sign: 1;
 	--text-color-delta-l-sign: -1;

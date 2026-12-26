@@ -1,9 +1,9 @@
 /*! Nubesca - upstream base mirror (do not hand-edit below)
  *  Source : /www/luci-static/bootstrap/cascade.css @ LuCI 26.351.13863~58445ea
- *  md5    : 52477083261b77716baaafa69fdf1b1a   bytes: 44457（剔除前）
+ *  md5    : 52477083261b77716baaafa69fdf1b1a   bytes: 44457 (before stripping)
  *  Sync   : python sync_base.py   (pulls cascade.css, applies docs/base-strip.json, re-adds this header)
- *  Strip  : batch 输入/字段, 开关/勾选, 按钮, 提示/进度, 区块/布局, 表格, 表格收尾, 网络徽标, 动态列表, 提示气泡与弹窗, 旧 header / 导航（nav、menu、dropdown-menu、tabs 旧段）, 下拉骨架（.cbi-dropdown 整族，38 条）, 上游 :root 令牌块（色彩派生体系）, 旧 header / footer 元素规则段（属性已被主题 .lm-top / .lm-foot 全量覆盖） 已迁移（drop 198 / rewrite 21 条，表见 docs/base-strip.json）
- *  Size   : 15164 bytes 剔除后
+ *  Strip  : inputs/fields, switches/checkboxes, buttons, alerts/progress, sections/layout, tables, table cleanup, network badges, dynamic lists, tooltips and modals, legacy header / navigation (nav, menu, dropdown-menu, old tabs), dropdown skeleton (the whole .cbi-dropdown family, 38 rules), upstream :root token block (colour derivation), legacy header / footer element rules (fully overridden by .lm-top / .lm-foot) — already migrated (198 dropped / 21 rewritten, see docs/base-strip.json)
+ *  Size   : 15164 bytes after stripping
  *  Layer  : base -> tokens.css -> nubesca.css ; local rules belong in the latter two.
  */
 

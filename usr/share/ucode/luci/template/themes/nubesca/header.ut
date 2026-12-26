@@ -1,6 +1,6 @@
 {#
  Nubesca · LuCI theme header (ucode template)
- 基于 Bootstrap 5.3 设计令牌的柔和卡片式控制台
+ Soft card-based console built on Bootstrap 5.3 design tokens
  Licensed to the public under the Apache License 2.0.
 -#}
 
@@ -11,8 +11,11 @@
 	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
 	const pagetitle = dispatched?.title ? _(dispatched.title) : null;
 
-	// 顶栏路径提示：沿菜单树取「分组 / 模块」两级，服务端直接出 HTML。
-	// 交给 JS 后填会让顶栏先显示一次页签名、再被路径替换，翻页时整条闪一下。
+	{# Brand mark: the right stem of the N stops at y=30, leaving a gap of 2 to the 8-unit dot
+			   above; the dot uses --lm-mark-dot (warm yellow) and the group is centred on its content
+			   bbox (translate 9.5,−1). Changing the geometry means changing the login card block too. #}
+	{# Two-level path (group / module) rendered server-side, so a JS fill cannot make the topbar
+			   flicker while navigating; pages without a menu node fall back to the page title #}
 	let lm_crumb = [];
 	if (!blank_page) {
 		try {
@@ -27,15 +30,15 @@
 		} catch (e) {
 			lm_crumb = [];
 		}
-		// 只要两级：顶级分组 + 当前页的父项（页签名留给下面的页签条与页内卡片）
+		// topbar path: walk the menu tree for the two levels (group / module) and emit the HTML server-side.
 		if (length(lm_crumb) > 2)
 			lm_crumb = [ lm_crumb[0], lm_crumb[length(lm_crumb) - 2] ];
-		// 「系统 / 系统」这种同名的两级没有信息量，收成一级让位给页签名
+		// filling it from JS would show the page title first and then replace it, which flashes the whole bar.
 		if (length(lm_crumb) > 1 && lm_crumb[0] == lm_crumb[1])
 			lm_crumb = [ lm_crumb[0] ];
 	}
 
-	// 缓存指纹取主题所有静态资源的最大 mtime，避免只改了 tokens.js/css 时仍命中旧缓存
+	// two levels only: the top group plus the parent of the current page (the title is left to the tab strip and the page card)
 	let lm_mtime = 0;
 	const lm_assets = [ 'css/base.css', 'css/tokens.css', 'css/nubesca.css', 'js/nubesca.js', '../resources/menu-nubesca.js' ];
 	for (let i = 0; i < length(lm_assets); i++) {
@@ -47,12 +50,12 @@
 	}
 	let assetv = lm_mtime ? `${version.luciversion}-${lm_mtime}` : (version.luciversion ?? '1');
 
-	// 页面背景：管理页与登录页各取 /etc/config/nubesca 里的一节。必须服务端直出——
-	// 登录页没有会话，主题 JS 拿不到 ubus/uci 权限，等 JS 再挂会先白一下再出图。
+	// a two-level "System / System" carries no information, so it collapses to one level and yields to the title
+	// the cache fingerprint is the newest mtime of the theme's static assets, so editing only tokens.css still busts it
 	let lm_bg = null;
 	try {
-		// 会话过期时 LuCI 不换 URL，请求路径还是 admin 那套，所以按「是不是登录页模板」
-		// （sysauth.ut 用 blank_page 包一层）来判断取哪一节的背景，不按路径判断。
+		// page background: one section of /etc/config/nubesca per admin page and login page. It must be server-rendered —
+		// the login page has no session, the theme JS gets no ubus/uci permission, and a JS fill would paint white first.
 		const lm_slot = blank_page ? 'login' : 'admin';
 		const lm_cur = require('uci').cursor();
 		lm_cur.load('nubesca');
@@ -65,7 +68,7 @@
 			else if (lm_src === 'default')
 				lm_url = `${media}/bg/${lm_slot}.jpg`;
 			else {
-				// 只有真的上传过才挂图：否则控制台白刷一条 404
+				// when a session expires LuCI keeps the URL and the request path still looks like admin, so the
 				const lm_st = require('fs').stat(`/etc/nubesca/${lm_slot}-bg`);
 				if (lm_st)
 					lm_url = `/cgi-bin/nubesca-bg?slot=${lm_slot}&amp;v=${lm_st.mtime}`;
@@ -77,8 +80,8 @@
 		lm_bg = null;
 	}
 
-	// 主题参数（主色 / 圆角 / 侧栏宽度 / 毛玻璃）：与背景同理由服务端直出，
-	// 否则首屏会先按默认蓝画一遍、再跳到用户选的颜色（闪一下）
+	// decision uses "is this the login template" (sysauth.ut wraps it in blank_page) instead of the path.
+	// only attach an image when something was uploaded, otherwise the console logs a pointless 404
 	let lm_theme = null;
 	try {
 		const lm_tcur = require('uci').cursor();
@@ -127,7 +130,7 @@
 				css += `:root{--lm-sidebar-w:${t_rail}px;}` + "\n";
 			if (t_glass)
 				css += `:root{--lm-glass-blur:${t_blur}px;}` + "\n";
-			// 没开背景图就没有可模糊的东西，别给 body 挂 .lm-glass
+			// theme parameters (accent / radius / rail width / frosted glass) are server-rendered for the same reason,
 			lm_theme = { css: css, glass: t_glass && !!lm_bg };
 		}
 	} catch (e) {
@@ -144,7 +147,7 @@
 	<script>
 		(function () {
 			try {
-				// 改名前的旧键 lumen-mode 仍兜底读取，避免丢用户已选的深浅偏好
+				// otherwise the first paint uses the default blue and then jumps to the chosen accent (a flash)
 				var m = localStorage.getItem('nubesca-mode') || localStorage.getItem('lumen-mode');
 				if (m !== 'light' && m !== 'dark' && m !== 'auto')
 					m = 'auto';
@@ -154,7 +157,7 @@
 				var r = document.documentElement;
 				r.setAttribute('data-theme', eff);
 				r.setAttribute('data-darkmode', eff === 'dark' ? 'true' : 'false');
-				// 侧栏折叠状态必须在首屏就套上，否则完整侧栏会先出现再收成窄条（闪一下）
+				// without a background there is nothing to blur, so body gets no .lm-glass
 				if (localStorage.getItem('nubesca-rail') === '1')
 					r.classList.add('lm-rail');
 			} catch (e) {}
@@ -189,8 +192,7 @@
 
 	<aside class="lm-side" id="lm-side">
 		<div class="lm-brand">
-			{# 品牌标：N 的右竖止于 y=30，与上面那颗直径 8 的圆点留 2 的断口；点用 --lm-mark-dot
-			   暖黄，整组按内容 bbox 居中（translate 9.5,−1）。改几何时登录卡片那段要一起改。 #}
+			// the pre-rename key lumen-mode is still read as a fallback so the user's choice survives
 			<span class="lm-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(9.5,-1)"><path d="M10 46 V20 L35 46 V30"/><circle class="lm-mark-dot" cx="35" cy="20" r="4" stroke="none"/></g></svg></span>
 			<span class="lm-brand-meta">
 				<span class="lm-brand-name">{{ entityencode(hostname, true) }}</span>
@@ -243,7 +245,7 @@
 			</button>
 
 			<div class="lm-crumb">
-				{# 两级路径「分组 / 模块」：服务端就渲染好，避免 JS 后填造成翻页时顶栏闪动；没有菜单节点的页面回退到页签名 #}
+				// the sidebar state must be applied on the first paint, otherwise the full sidebar appears and then collapses (a flash)
 				{% if (length(lm_crumb) > 1): %}
 				<span class="lm-crumb-group">{% for (let lm_seg in lm_crumb): %}<span class="lm-crumb-seg">{{ entityencode(lm_seg, true) }}</span>{% endfor %}</span>
 				{% endif %}
