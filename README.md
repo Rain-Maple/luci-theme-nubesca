@@ -8,9 +8,10 @@ Nubesca（云岫）是给 OpenWrt 25.12 起 ucode 模板版 LuCI 做的第三方
 
 A soft, card-based theme for the ucode-template LuCI on OpenWrt 25.12+.
 
-![浅色 · 概览](docs/screenshots/overview-light-en.png)
-
-![深色 · 概览](docs/screenshots/overview-dark-en.png)
+<p align="center">
+  <img src="docs/screenshots/overview-light-en.png" width="48%" alt="浅色 · 概览">
+  <img src="docs/screenshots/overview-dark-en.png" width="48%" alt="深色 · 概览">
+</p>
 
 _实机截图，外观全默认：内置蓝主色、无背景图、毛玻璃关闭、侧栏 264px、圆角 16；深浅两套配色在界面里切换。_
 
