@@ -1,0 +1,32 @@
+{#
+ Nubesca · LuCI theme footer (ucode template)
+ Licensed to the public under the Apache License 2.0.
+-#}
+{% if (!blank_page): %}
+{% let assetv = version.luciversion ?? '1';
+   try {
+	const st = require('fs').stat(`/www${media}/js/nubesca.js`);
+	if (st && st.mtime)
+		assetv = `${version.luciversion}-${st.mtime}`;
+   } catch (e) {} %}
+		</main>
+
+		<footer class="lm-foot">
+			<span>
+				Powered by
+				<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">{{ entityencode(version.luciname, true) }} ({{ entityencode(version.luciversion, true) }})</a>
+				/
+				<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ entityencode(version.distname, true) }} {{ entityencode(version.distversion, true) }}</a>
+				{% if (lua_active): %}
+					/ {{ _('Lua compatibility mode active') }}
+				{% endif %}
+			</span>
+			<ul class="breadcrumb" id="modemenu" style="display:none"></ul>
+		</footer>
+	</div>
+</div>
+<script src="{{ media }}/js/nubesca.js?v={{ assetv }}"></script>
+<script src="{{ resource }}/menu-nubesca.js?v={{ assetv }}"></script>
+{% endif %}
+	</body>
+</html>

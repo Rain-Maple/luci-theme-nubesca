@@ -1,0 +1,350 @@
+/* ============================================================
+   Nubesca · design tokens
+   Bootstrap 5.3 变量体系 + LuCI 变量重映射
+   ------------------------------------------------------------
+   加载顺序：css/base.css → tokens.css → nubesca.css
+   ============================================================ */
+
+:root {
+	color-scheme: light;
+
+	/* ---------- Bootstrap 5.3 语义色 ---------- */
+	--bs-primary: #2169eb;
+	--bs-primary-rgb: 33, 105, 235;
+	--bs-primary-text-emphasis: #184aa5;
+	--bs-primary-bg-subtle: #e9f1fe;
+	--bs-primary-border-subtle: #cbdcfb;
+
+	--bs-success: #22c55e;
+	--bs-success-rgb: 34, 197, 94;
+	--bs-success-text-emphasis: #15803d;
+	--bs-success-bg-subtle: #e6f9ee;
+	--bs-success-border-subtle: #bfeed3;
+
+	--bs-warning: #f59e0b;
+	--bs-warning-rgb: 245, 158, 11;
+	--bs-warning-text-emphasis: #92610a;
+	--bs-warning-bg-subtle: #fdf3e0;
+	--bs-warning-border-subtle: #f6dfb6;
+
+	--bs-danger: #ef4444;
+	--bs-danger-rgb: 239, 68, 68;
+	--bs-danger-text-emphasis: #b02525;
+	--bs-danger-bg-subtle: #fbe9e9;
+	--bs-danger-border-subtle: #f6cdcd;
+
+	--bs-info: #3b82f6;
+	--bs-info-rgb: 59, 130, 246;
+	--bs-info-text-emphasis: #1d4ed8;
+	--bs-info-bg-subtle: #e6f0ff;
+	--bs-info-border-subtle: #c9defb;
+
+	/* ---------- Bootstrap 5.3 表面 / 文本 / 边框（B 档：实心面，无毛玻璃） ---------- */
+	--bs-body-bg: #F7FAFC;
+	--bs-body-color: #1F2937;
+	--bs-secondary-color: #1F2937;
+	--bs-tertiary-color: #6b7280;
+	--bs-border-color: #DEE7F0;
+	--bs-border-color-translucent: rgba(31, 41, 55, 0.08);
+
+	--bs-card-bg: #FFFFFF;
+	--bs-card-cap-bg: transparent;
+	--bs-card-border-color: #DEE7F0;
+
+	/* ---------- Bootstrap 5.3 圆角 / 阴影 / 间距 ---------- */
+	--bs-border-radius-sm: 8px;
+	--bs-border-radius: 12px;
+	--bs-border-radius-lg: 16px;
+	--bs-border-radius-xl: 20px;
+	--bs-border-radius-2xl: 26px;
+	--bs-border-radius-pill: 999px;
+
+	--bs-box-shadow-sm: 0 1px 2px rgba(16, 32, 64, 0.05);
+	--bs-box-shadow: 0 1px 2px rgba(16, 32, 64, 0.04), 0 14px 30px -18px rgba(16, 32, 64, 0.22);
+	--bs-box-shadow-lg: 0 28px 64px -20px rgba(16, 32, 64, 0.28);
+
+	--bs-font-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+		"Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+	--bs-font-monospace: "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
+
+	/* ---------- Nubesca 私有别名（组件层使用） ---------- */
+	--lm-bg: var(--bs-body-bg);
+	--lm-surface: var(--bs-card-bg);
+	--lm-surface-2: #f1f5fa;
+	--lm-field: #F6F9FD;
+	--lm-btn-bg: #ffffff;
+
+	--lm-thead: #ffffff;
+	--lm-row-alt: #f7fafc;
+	--lm-sidebar: #FFFFFF;
+	--lm-border: var(--bs-border-color);
+	--lm-border-strong: #cbdbec;
+	--lm-text: #1F2937;
+	--lm-muted: #1F2937;
+	--lm-faint: #6b7280;
+	--lm-primary: var(--bs-primary);
+	--lm-primary-strong: var(--bs-primary-text-emphasis);
+	--lm-primary-soft: var(--bs-primary-bg-subtle);
+	--lm-success-solid: #22c55e;
+	/* 「保存并应用」一类的页面主操作：浅主色底 + 主色文字 */
+	--lm-apply-bg: var(--bs-primary-bg-subtle);
+	--lm-apply-bg-hover: #e2e8fd;
+	--lm-apply-fg: var(--bs-primary-text-emphasis);
+	--lm-apply-border: var(--bs-primary-border-subtle);
+	--lm-switch-thumb: #ffffff;
+	--lm-switch-thumb-shadow: 0 1px 2px rgba(16, 32, 64, 0.16), inset 0 0 0 1px rgba(16, 32, 64, 0.06);
+	--lm-hover: rgba(33, 105, 235, 0.055);
+	--lm-ring: rgba(33, 105, 235, 0.18);
+	--lm-popover: #ffffff;
+	/* 滚动条（全站唯一来源）：槽 8px，thumb 只画 4px —— 差值交给透明描边（(8-4)/2 正好整数，居中对齐），槽本身透明，
+	   所以看起来只是一条细线。颜色从主色派生，跟随主题色，不写死。 */
+	--lm-scrollbar-w: 8px;
+	--lm-scrollbar-thumb-w: 4px;
+	--lm-scrollbar-inset: calc((var(--lm-scrollbar-w) - var(--lm-scrollbar-thumb-w)) / 2);
+	--lm-scrollbar-inset-hover: 1px;
+	--lm-scrollbar-thumb: color-mix(in srgb, var(--lm-primary) 34%, transparent);
+	--lm-scrollbar-thumb-hover: color-mix(in srgb, var(--lm-primary) 52%, transparent);
+	--lm-scrollbar-thumb-active: color-mix(in srgb, var(--lm-primary) 70%, transparent);
+	--lm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	--lm-radius: 16px;        /* 卡片、面板 */
+	--lm-radius-sm: 12px;     /* 表头块、日志框、次级卡片 */
+	/* 圆角档位：全站只认这七档，禁止在 nubesca.css 里写死 px */
+	--lm-radius-2xs: 4px;     /* 复选框等 16px 小方块 */
+	--lm-radius-xs: 6px;      /* 极小徽标、键帽 */
+	--lm-radius-chip: 8px;    /* 小徽标、行内按钮、侧栏子项 */
+	--lm-radius-btn: 10px;    /* 按钮 / 下拉 / 输入框 */
+	--lm-radius-md: 14px;     /* 页签胶囊、弹层 */
+	--lm-radius-xl: 18px;     /* 顶栏、底部抽屉 */
+	--lm-radius-pill: 999px;  /* 胶囊：开关、徽标、进度条、滚动条 */
+	--lm-shadow-sm: var(--bs-box-shadow-sm);
+	--lm-shadow: var(--bs-box-shadow);
+	--lm-shadow-lg: var(--bs-box-shadow-lg);
+	--lm-sidebar-w: 264px;
+	--lm-topbar-h: 62px;
+	/* 侧边栏底栏与内容区页脚共用高度，保证两者文字/按钮同一水平线 */
+	--lm-foot-h: 60px;
+
+	/* 页面底：B 档改成纯色，不再用光晕渐变 */
+	--lm-app-bg: #F7FAFC;
+
+	/* 标签条（胶囊分组） */
+	--lm-tabbar-bg: #eef4fb;
+	--lm-tabbar-border: #DEE7F0;
+	--lm-tab-fg: #1F2937;
+	/* 选中页签与「保存并应用」、顶栏指示器共用同一套「实心主色 + on-primary 字」 */
+	--lm-tab-active-bg: var(--bs-primary);
+	--lm-tab-active-fg: var(--on-primary-color);
+	--lm-tab-active-shadow: 0 1px 2px rgba(21, 33, 58, 0.18), 0 4px 12px -4px rgba(21, 33, 58, 0.28);
+
+	/* ---------- 重映射 LuCI 变量，让原生组件继承 Nubesca 配色 ---------- */
+	--background-color-h: 218;
+	--background-color-s: 48%;
+	--background-color-l: 97%;
+
+	--text-color-h: 218;
+	--text-color-s: 26%;
+	--text-color-l: 9%;
+
+	--border-color-h: 218;
+	--border-color-s: 38%;
+	--border-color-l: 93%;
+
+	/* 主色的三档明度也必须是 --bs-primary 的派生：改主色后进度条、实心按钮的下压色一起走，
+	   否则会出现「青绿进度条接一截深蓝」这种双色条 */
+	--primary-color-high: var(--bs-primary);
+	--primary-color-medium: color-mix(in srgb, var(--bs-primary) 82%, #000);
+	--primary-color-low: color-mix(in srgb, var(--bs-primary) 68%, #000);
+	--on-primary-color: #ffffff;
+	/* 品牌标里那颗点：主色底上的暖黄信号灯，亮暗两套共用同一支（在主色上都有足够对比） */
+	--lm-mark-dot: #ffd166;
+
+	--error-color-high-rgb: 239, 68, 68;
+	--error-color-high: rgb(var(--error-color-high-rgb));
+	--error-color-rgb: 239, 68, 68;
+	--error-color-medium: #d63c3c;
+	--error-color-low: #b52f2f;
+	--on-error-color: #ffffff;
+
+	--success-color-high-rgb: 34, 197, 94;
+	--success-color-high: rgb(var(--success-color-high-rgb));
+	--success-color-rgb: 34, 197, 94;
+	--success-color-medium: #1ea94f;
+	--success-color-low: #178c41;
+	--on-success-color: #ffffff;
+
+	--warn-color-high: #f59e0b;
+	--warn-color-medium: #d98a09;
+	--warn-color-low: #b87408;
+	--on-warn-color: #ffffff;
+
+	--focus-color-rgb: 33, 105, 235;
+
+	--font-sans: var(--bs-font-sans-serif);
+	--font-mono: var(--bs-font-monospace);
+
+	--disabled-opacity: 0.55;
+
+	/* ---------- 上游派生令牌（批次 13 从 base.css 的 :root 迁入） ----------
+	   上游用「基色 h/s/l + 一个 delta-l 符号 + 若干 calc(%)」拼出整套
+	   --background-color-* / --text-color-* / --border-color-* 四档明暗。
+	   base.css 的 :root 已整块下线，公式原样搬到这里，最终取值仍由上面的
+	   基色令牌决定（CSS 变量延迟解析，所以 h/s/l 必须先在本文件里定义）。 */
+	--background-color-delta-l-sign: -1;
+	--background-color-high-hsl: var(--background-color-h),var(--background-color-s),var(--background-color-l);
+	--background-color-high: hsl(var(--background-color-high-hsl));
+	--background-color-medium-hsl: var(--background-color-h),var(--background-color-s),calc(var(--background-color-l) + var(--background-color-delta-l-sign) * 2.35%);
+	--background-color-medium: hsl(var(--background-color-medium-hsl));
+	--background-color-low-hsl: var(--background-color-h),var(--background-color-s),calc(var(--background-color-l) + var(--background-color-delta-l-sign) * 3.92%);
+	--background-color-low: hsl(var(--background-color-low-hsl));
+
+	--text-color-delta-l-sign: 1;
+	--text-color-highest-hsl: var(--text-color-h),var(--text-color-s),var(--text-color-l);
+	--text-color-highest: hsl(var(--text-color-highest-hsl));
+	--text-color-high-hsl: var(--text-color-h),var(--text-color-s),calc(var(--text-color-l) + var(--text-color-delta-l-sign) * 25.1%);
+	--text-color-high: hsl(var(--text-color-high-hsl));
+	--text-color-medium-hsl: var(--text-color-h),var(--text-color-s),calc(var(--text-color-l) + var(--text-color-delta-l-sign) * 50.2%);
+	--text-color-medium: hsl(var(--text-color-medium-hsl));
+	--text-color-low-hsl: var(--text-color-h),var(--text-color-s),calc(var(--text-color-l) + var(--text-color-delta-l-sign) * 74.9%);
+	--text-color-low: hsl(var(--text-color-low-hsl));
+
+	--border-color-delta-l-sign: -1;
+	--border-color-high-hsl: var(--border-color-h),var(--border-color-s),calc(var(--border-color-l) + var(--border-color-delta-l-sign) * 20%);
+	--border-color-high: hsl(var(--border-color-high-hsl));
+	--border-color-medium-hsl: var(--border-color-h),var(--border-color-s),calc(var(--border-color-l) + var(--border-color-delta-l-sign) * 13.33%);
+	--border-color-medium: hsl(var(--border-color-medium-hsl));
+	--border-color-low-hsl: var(--border-color-h),var(--border-color-s),calc(var(--border-color-l) + var(--border-color-delta-l-sign) * 6.67%);
+	--border-color-low: hsl(var(--border-color-low-hsl));
+}
+
+/* ---------- 暗色（Bootstrap data-bs-theme + LuCI data-darkmode 双轨） ---------- */
+:root[data-theme="dark"],
+:root[data-darkmode="true"] {
+	color-scheme: dark;
+
+	--bs-primary: #4F8FF0;
+	--bs-primary-rgb: 79, 143, 240;
+	--bs-primary-text-emphasis: #b9d3fb;
+	--bs-primary-bg-subtle: #102544;
+	--bs-primary-border-subtle: #23456f;
+
+	--bs-success: #4ade80;
+	--bs-success-rgb: 74, 222, 128;
+	--bs-success-text-emphasis: #a9f0c8;
+	--bs-success-bg-subtle: #0f2419;
+	--bs-success-border-subtle: #1c4a2e;
+
+	--bs-warning: #fbbf24;
+	--bs-warning-rgb: 251, 191, 36;
+	--bs-warning-text-emphasis: #fbe0a8;
+	--bs-warning-bg-subtle: #2a1e06;
+	--bs-warning-border-subtle: #55400f;
+
+	--bs-danger: #f87171;
+	--bs-danger-rgb: 248, 113, 113;
+	--bs-danger-text-emphasis: #fbc4c4;
+	--bs-danger-bg-subtle: #2a0f0f;
+	--bs-danger-border-subtle: #5b2222;
+
+	--bs-info: #60a5fa;
+	--bs-info-rgb: 96, 165, 250;
+	--bs-info-text-emphasis: #bcd7fb;
+	--bs-info-bg-subtle: #0f1e33;
+	--bs-info-border-subtle: #1d3b60;
+
+	--bs-body-bg: #161b22;
+	--bs-body-color: #e6edf3;
+	--bs-secondary-color: #e6edf3;
+	--lm-text: #e6edf3;
+	--lm-muted: #e6edf3;
+	--lm-faint: #9ca3af;
+	--bs-tertiary-color: #9ca3af;
+	--bs-border-color: #333b48;
+	--bs-border-color-translucent: rgba(255, 255, 255, 0.12);
+
+	--bs-card-bg: #1e2530;
+	--bs-card-border-color: #333b48;
+
+	--bs-box-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+	--bs-box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+	--bs-box-shadow-lg: 0 32px 70px -24px rgba(0, 0, 0, 0.9);
+
+	--lm-surface-2: #252d3a;
+	--lm-field: #252d3a;
+	--lm-btn-bg: #252d3a;
+
+	--lm-thead: #1e2530;
+	--lm-row-alt: #252d3a;
+	--lm-sidebar: #1a2029;
+	--lm-border-strong: #445064;
+	--lm-hover: rgba(79, 143, 240, 0.12);
+	--lm-ring: rgba(79, 143, 240, 0.36);
+	--lm-success-solid: #4ade80;
+	--lm-apply-bg: rgba(79, 143, 240, 0.16);
+	--lm-apply-bg-hover: rgba(79, 143, 240, 0.24);
+	--lm-apply-fg: #cdd6ff;
+	--lm-apply-border: rgba(79, 143, 240, 0.40);
+	--lm-switch-thumb: rgba(255, 255, 255, 0.18);
+	--lm-switch-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.10);
+	--lm-popover: #1e2530;
+	/* 深色底要更亮才看得见，浓度单独给，其余令牌沿用亮色那套 */
+	--lm-scrollbar-thumb: color-mix(in srgb, var(--lm-primary) 58%, transparent);
+	--lm-scrollbar-thumb-hover: color-mix(in srgb, var(--lm-primary) 78%, transparent);
+	--lm-scrollbar-thumb-active: var(--lm-primary);
+	--lm-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e9cb3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+	/* 页面底：B 档改成纯色，不再用光晕渐变 */
+	--lm-app-bg: #161b22;
+
+	/* 标签条：实心面板 + 亮灰选中块 */
+	--lm-tabbar-bg: #1e2530;
+	--lm-tabbar-border: #333b48;
+	--lm-tab-fg: #cfcfcf;
+	--lm-tab-active-bg: var(--bs-primary);
+	--lm-tab-active-fg: var(--on-primary-color);
+	--lm-tab-active-shadow: 0 6px 18px -6px rgba(47, 116, 240, 0.6);
+
+	--background-color-h: 220;
+	--background-color-s: 22%;
+	--background-color-l: 8%;
+
+	--text-color-h: 219;
+	--text-color-s: 30%;
+	--text-color-l: 96%;
+
+	--border-color-h: 220;
+	--border-color-s: 18%;
+	--border-color-l: 17%;
+
+	--primary-color-high: var(--bs-primary);
+	--primary-color-medium: color-mix(in srgb, var(--bs-primary) 84%, #fff);
+	--primary-color-low: color-mix(in srgb, var(--bs-primary) 70%, #fff);
+	--on-primary-color: #0d1220;
+
+	--error-color-high-rgb: 248, 113, 113;
+	--error-color-high: rgb(var(--error-color-high-rgb));
+	--error-color-rgb: 248, 113, 113;
+	--error-color-medium: #e35f5f;
+	--error-color-low: #c44f4f;
+	--on-error-color: #0d1220;
+
+	--success-color-high-rgb: 74, 222, 128;
+	--success-color-high: rgb(var(--success-color-high-rgb));
+	--success-color-rgb: 74, 222, 128;
+	--success-color-medium: #3cc46c;
+	--success-color-low: #32a75c;
+	--on-success-color: #0d1220;
+
+	--warn-color-high: #fbbf24;
+	--warn-color-medium: #dda61d;
+	--warn-color-low: #bd8d17;
+	--on-warn-color: #0d1220;
+
+	--focus-color-rgb: 79, 143, 240;
+
+	--disabled-opacity: 0.45;
+
+	/* 上游派生令牌的符号位（暗色下：文字往上提亮，背景/边框往下压暗） */
+	--background-color-delta-l-sign: 1;
+	--border-color-delta-l-sign: 1;
+	--text-color-delta-l-sign: -1;
+}

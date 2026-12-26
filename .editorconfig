@@ -1,0 +1,17 @@
+root = true
+
+# 仓库里一律 LF：Makefile 与 sh 脚本带 CRLF 会直接编译/运行失败
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab
+
+[*.ut]
+indent_style = tab

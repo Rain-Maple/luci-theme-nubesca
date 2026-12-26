@@ -1,0 +1,20 @@
+{
+	"luci-theme-nubesca": {
+		"description": "Nubesca theme settings: page background for the admin pages and the login page",
+		"read": {
+			"uci": [ "nubesca" ]
+		},
+		"write": {
+			"ubus": {
+				"uci": [ "set", "commit" ],
+				"file": [ "remove" ]
+			},
+			"uci": [ "nubesca" ],
+			"cgi-io": [ "upload" ],
+			"file": {
+				"/etc/nubesca/admin-bg": [ "write", "remove" ],
+				"/etc/nubesca/login-bg": [ "write", "remove" ]
+			}
+		}
+	}
+}

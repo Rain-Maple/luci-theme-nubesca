@@ -1,0 +1,297 @@
+{#
+ Nubesca · LuCI theme header (ucode template)
+ 基于 Bootstrap 5.3 设计令牌的柔和卡片式控制台
+ Licensed to the public under the Apache License 2.0.
+-#}
+
+{%
+	import { getuid, getspnam } from 'luci.core';
+
+	const boardinfo = ubus.call('system', 'board') ?? {};
+	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
+	const pagetitle = dispatched?.title ? _(dispatched.title) : null;
+
+	// 顶栏路径提示：沿菜单树取「分组 / 模块」两级，服务端直接出 HTML。
+	// 交给 JS 后填会让顶栏先显示一次页签名、再被路径替换，翻页时整条闪一下。
+	let lm_crumb = [];
+	if (!blank_page) {
+		try {
+			let lm_node = dispatcher.menu_json();
+			for (let lm_seg in (ctx.path ?? [])) {
+				lm_node = lm_node?.children?.[lm_seg];
+				if (!lm_node?.title)
+					continue;
+				if (lm_seg !== 'admin')
+					push(lm_crumb, _(lm_node.title));
+			}
+		} catch (e) {
+			lm_crumb = [];
+		}
+		// 只要两级：顶级分组 + 当前页的父项（页签名留给下面的页签条与页内卡片）
+		if (length(lm_crumb) > 2)
+			lm_crumb = [ lm_crumb[0], lm_crumb[length(lm_crumb) - 2] ];
+		// 「系统 / 系统」这种同名的两级没有信息量，收成一级让位给页签名
+		if (length(lm_crumb) > 1 && lm_crumb[0] == lm_crumb[1])
+			lm_crumb = [ lm_crumb[0] ];
+	}
+
+	// 缓存指纹取主题所有静态资源的最大 mtime，避免只改了 tokens.js/css 时仍命中旧缓存
+	let lm_mtime = 0;
+	const lm_assets = [ 'css/base.css', 'css/tokens.css', 'css/nubesca.css', 'js/nubesca.js', '../resources/menu-nubesca.js' ];
+	for (let i = 0; i < length(lm_assets); i++) {
+		try {
+			const st = require('fs').stat(`/www${media}/${lm_assets[i]}`);
+			if (st && st.mtime > lm_mtime)
+				lm_mtime = st.mtime;
+		} catch (e) {}
+	}
+	let assetv = lm_mtime ? `${version.luciversion}-${lm_mtime}` : (version.luciversion ?? '1');
+
+	// 页面背景：管理页与登录页各取 /etc/config/nubesca 里的一节。必须服务端直出——
+	// 登录页没有会话，主题 JS 拿不到 ubus/uci 权限，等 JS 再挂会先白一下再出图。
+	let lm_bg = null;
+	try {
+		// 会话过期时 LuCI 不换 URL，请求路径还是 admin 那套，所以按「是不是登录页模板」
+		// （sysauth.ut 用 blank_page 包一层）来判断取哪一节的背景，不按路径判断。
+		const lm_slot = blank_page ? 'login' : 'admin';
+		const lm_cur = require('uci').cursor();
+		lm_cur.load('nubesca');
+		if (lm_cur.get('nubesca', lm_slot, 'enabled') === '1') {
+			const lm_src = lm_cur.get('nubesca', lm_slot, 'source') ?? 'default';
+			const lm_dim = +(lm_cur.get('nubesca', lm_slot, 'dim') ?? 50);
+			let lm_url = null;
+			if (lm_src === 'bing')
+				lm_url = '/cgi-bin/nubesca-bing';
+			else if (lm_src === 'default')
+				lm_url = `${media}/bg/${lm_slot}.jpg`;
+			else {
+				// 只有真的上传过才挂图：否则控制台白刷一条 404
+				const lm_st = require('fs').stat(`/etc/nubesca/${lm_slot}-bg`);
+				if (lm_st)
+					lm_url = `/cgi-bin/nubesca-bg?slot=${lm_slot}&amp;v=${lm_st.mtime}`;
+			}
+			if (lm_url)
+				lm_bg = { url: lm_url, dim: min(95, max(5, +(lm_dim ?? 50))) };
+		}
+	} catch (e) {
+		lm_bg = null;
+	}
+
+	// 主题参数（主色 / 圆角 / 侧栏宽度 / 毛玻璃）：与背景同理由服务端直出，
+	// 否则首屏会先按默认蓝画一遍、再跳到用户选的颜色（闪一下）
+	let lm_theme = null;
+	try {
+		const lm_tcur = require('uci').cursor();
+		lm_tcur.load('nubesca');
+		const tget = (k, d) => (lm_tcur.get('nubesca', 'theme', k) ?? d);
+		const t_primary = "" + tget('primary', '');
+		const t_oncolor = "" + tget('oncolor', '');
+		const t_radius = +(tget('radius', 16));
+		const t_rail = +(tget('rail', 264));
+		const t_glass = ("" + tget('glass', '0')) === '1';
+		const t_blur = +(tget('blur', 14));
+		const t_hex = match(t_primary, /^#?([0-9a-fA-F]{6})$/);
+
+		if (t_hex || t_radius != 16 || t_rail != 264 || t_glass) {
+			let css = '';
+			if (t_hex) {
+				const h = lc(t_hex[1]);
+				const hd = (c) => { const o = ord(c); return o >= 97 ? o - 87 : (o >= 65 ? o - 55 : o - 48); };
+				const cr = hd(substr(h, 0, 1)) * 16 + hd(substr(h, 1, 1));
+				const cg = hd(substr(h, 2, 1)) * 16 + hd(substr(h, 3, 1));
+				const cb = hd(substr(h, 4, 1)) * 16 + hd(substr(h, 5, 1));
+				const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
+				const on = t_oncolor || (lum > 160 ? '#0d1220' : '#ffffff');
+				css += `:root{--bs-primary:#${h};--bs-primary-rgb:${cr}, ${cg}, ${cb};`
+					+ `--bs-primary-text-emphasis:color-mix(in srgb, #${h} 72%, #000);`
+					+ `--bs-primary-bg-subtle:color-mix(in srgb, #${h} 8%, #fff);`
+					+ `--bs-primary-border-subtle:color-mix(in srgb, #${h} 20%, #fff);`
+					+ `--on-primary-color:${on};}` + "\n"
+					+ `:root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#${h};`
+					+ `--bs-primary-rgb:${cr}, ${cg}, ${cb};`
+					+ `--bs-primary-text-emphasis:color-mix(in srgb, #${h} 45%, #fff);`
+					+ `--bs-primary-bg-subtle:color-mix(in srgb, #${h} 22%, #0b0e15);`
+					+ `--bs-primary-border-subtle:color-mix(in srgb, #${h} 38%, #0b0e15);`
+					+ `--on-primary-color:${on};}` + "\n";
+			}
+			if (t_radius != 16)
+				css += `:root{--lm-radius:${t_radius}px;`
+					+ `--lm-radius-sm:calc(${t_radius}px * .75);`
+					+ `--lm-radius-md:calc(${t_radius}px * .875);`
+					+ `--lm-radius-btn:calc(${t_radius}px * .625);`
+					+ `--lm-radius-chip:calc(${t_radius}px * .5);`
+					+ `--lm-radius-xs:calc(${t_radius}px * .375);`
+					+ `--lm-radius-2xs:calc(${t_radius}px * .25);`
+					+ `--lm-radius-xl:calc(${t_radius}px * 1.125);}` + "\n";
+			if (t_rail != 264)
+				css += `:root{--lm-sidebar-w:${t_rail}px;}` + "\n";
+			if (t_glass)
+				css += `:root{--lm-glass-blur:${t_blur}px;}` + "\n";
+			// 没开背景图就没有可模糊的东西，别给 body 挂 .lm-glass
+			lm_theme = { css: css, glass: t_glass && !!lm_bg };
+		}
+	} catch (e) {
+		lm_theme = null;
+	}
+
+	http.prepare_content('text/html; charset=UTF-8');
+-%}
+<!DOCTYPE html>
+<html lang="{{ dispatcher.lang }}" data-theme="light">
+<head>
+	<meta charset="utf-8">
+	<title>{{ entityencode(striptags(`${hostname}${pagetitle ? ` | ${pagetitle}` : ''}`), true) }}</title>
+	<script>
+		(function () {
+			try {
+				// 改名前的旧键 lumen-mode 仍兜底读取，避免丢用户已选的深浅偏好
+				var m = localStorage.getItem('nubesca-mode') || localStorage.getItem('lumen-mode');
+				if (m !== 'light' && m !== 'dark' && m !== 'auto')
+					m = 'auto';
+				var eff = (m === 'auto')
+					? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+					: m;
+				var r = document.documentElement;
+				r.setAttribute('data-theme', eff);
+				r.setAttribute('data-darkmode', eff === 'dark' ? 'true' : 'false');
+				// 侧栏折叠状态必须在首屏就套上，否则完整侧栏会先出现再收成窄条（闪一下）
+				if (localStorage.getItem('nubesca-rail') === '1')
+					r.classList.add('lm-rail');
+			} catch (e) {}
+		})();
+	</script>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="darkreader-lock">
+	<meta name="theme-color" content="#f7fafc">
+	<link rel="stylesheet" href="{{ media }}/css/base.css?v={{ assetv }}">
+	<link rel="stylesheet" href="{{ media }}/css/tokens.css?v={{ assetv }}">
+	<link rel="stylesheet" href="{{ media }}/css/nubesca.css?v={{ assetv }}">
+	<link rel="icon" href="{{ media }}/logo.svg?v={{ assetv }}" type="image/svg+xml">
+	<link rel="icon" sizes="48x48" href="{{ media }}/logo_48.png?v={{ assetv }}" type="image/png">
+	<link rel="apple-touch-icon" href="{{ media }}/apple-touch-icon.png?v={{ assetv }}">
+	<link rel="manifest" href="{{ media }}/manifest.json?v={{ assetv }}">
+	{% if (node?.css): %}
+	<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">
+	{% endif %}
+	{% if (css): %}
+	<style>{{ css }}</style>
+	{% endif %}
+	{% if (lm_theme?.css): %}
+	<style id="lm-theme-vars">{{ lm_theme.css }}</style>
+	{% endif %}
+	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}?v={{ version.luciversion }}"></script>
+	<script src="{{ resource }}/cbi.js?v={{ version.luciversion }}"></script>
+</head>
+
+<body class="lang_{{ dispatcher.lang }} {{ entityencode(striptags(node?.title ?? ''), true) }}{{ lm_bg ? ' lm-has-bg' : '' }}{{ lm_theme?.glass ? ' lm-glass' : '' }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}"{% if (lm_bg): %} style="--lm-photo: url('{{ lm_bg.url }}'); --lm-photo-alpha: {{ lm_bg.dim }}"{% endif %}>
+{% if (!blank_page): %}
+<div class="lm-shell">
+
+	<aside class="lm-side" id="lm-side">
+		<div class="lm-brand">
+			{# 品牌标：N 的右竖止于 y=30，与上面那颗直径 8 的圆点留 2 的断口；点用 --lm-mark-dot
+			   暖黄，整组按内容 bbox 居中（translate 9.5,−1）。改几何时登录卡片那段要一起改。 #}
+			<span class="lm-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(9.5,-1)"><path d="M10 46 V20 L35 46 V30"/><circle class="lm-mark-dot" cx="35" cy="20" r="4" stroke="none"/></g></svg></span>
+			<span class="lm-brand-meta">
+				<span class="lm-brand-name">{{ entityencode(hostname, true) }}</span>
+				<span class="lm-brand-sub">Nubesca Console</span>
+			</span>
+		</div>
+
+		<nav class="lm-nav" id="nubesca-nav" aria-label="{{ _('Navigation') }}"></nav>
+
+		<div class="lm-side-foot">
+			<div class="lm-modeswitch" id="lm-mode" data-active="auto" role="group" aria-label="{{ _('Color scheme') }}">
+				<span class="lm-modeswitch-thumb" aria-hidden="true"></span>
+				<button type="button" class="lm-mode-opt" data-mode="light" title="{{ _('Light') }}" aria-label="{{ _('Light') }}">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+						<circle cx="12" cy="12" r="4.2"></circle>
+						<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+					</svg>
+				</button>
+				<button type="button" class="lm-mode-opt" data-mode="auto" title="{{ _('Auto') }}" aria-label="{{ _('Auto') }}">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+						<rect x="3" y="4" width="18" height="12" rx="2"></rect>
+						<path d="M8 20h8M12 16v4"></path>
+					</svg>
+				</button>
+				<button type="button" class="lm-mode-opt" data-mode="dark" title="{{ _('Dark') }}" aria-label="{{ _('Dark') }}">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+						<path d="M20 14.3A8.4 8.4 0 0 1 9.7 4a8.5 8.5 0 1 0 10.3 10.3z"></path>
+					</svg>
+				</button>
+			</div>
+			{% if (dispatcher.lookup('admin/logout')): %}
+			<a class="lm-icon-btn" href="{{ dispatcher.build_url('admin/logout') }}" title="{{ _('Log out') }}" aria-label="{{ _('Log out') }}">
+				<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"></path>
+					<path d="M15 12h6M18 9l3 3-3 3"></path>
+				</svg>
+			</a>
+			{% endif %}
+		</div>
+	</aside>
+
+	<div class="lm-scrim" id="lm-scrim"></div>
+
+	<div class="lm-main">
+		<header class="lm-top">
+			<button type="button" class="lm-icon-btn lm-burger" id="lm-burger" aria-controls="lm-side" aria-expanded="false" title="{{ _('Menu') }}" aria-label="{{ _('Menu') }}">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+					<path d="M4 6h16M4 12h16M4 18h16"></path>
+				</svg>
+			</button>
+
+			<div class="lm-crumb">
+				{# 两级路径「分组 / 模块」：服务端就渲染好，避免 JS 后填造成翻页时顶栏闪动；没有菜单节点的页面回退到页签名 #}
+				{% if (length(lm_crumb) > 1): %}
+				<span class="lm-crumb-group">{% for (let lm_seg in lm_crumb): %}<span class="lm-crumb-seg">{{ entityencode(lm_seg, true) }}</span>{% endfor %}</span>
+				{% endif %}
+				{% if (length(lm_crumb) < 2): %}
+				<h1>{{ entityencode(pagetitle ?? hostname, true) }}</h1>
+				{% endif %}
+			</div>
+
+			<div class="lm-top-actions">
+				<div id="indicators"></div>
+			</div>
+		</header>
+
+		<div id="nubesca-tabs" class="lm-tabs"></div>
+		<div id="tabmenu"></div>
+
+		<main class="lm-body" id="maincontent">
+
+			{% if (getuid() == 0 && getspnam('root')?.pwdp === ''): %}
+			<div class="lm-notice">
+				<div>
+					<h4>{{ _('No password set!') }}</h4>
+					<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>
+				</div>
+				{% if (dispatcher.lookup('admin/system/admin')): %}
+				<a class="btn primary" href="{{ dispatcher.build_url('admin/system/admin') }}">{{ _('Go to password configuration...') }}</a>
+				{% endif %}
+			</div>
+			{% endif %}
+
+			{% if (boardinfo.rootfs_type == 'initramfs'): %}
+			<div class="lm-notice">
+				<div>
+					<h4>{{ _('System running in recovery (initramfs) mode.') }}</h4>
+					<p>{{ _('No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade') }}</p>
+				</div>
+				{% if (dispatcher.lookup('admin/system/flash')): %}
+				<a class="btn primary" href="{{ dispatcher.build_url('admin/system/flash') }}">{{ _('Go to firmware upgrade...') }}</a>
+				{% endif %}
+			</div>
+			{% endif %}
+
+			<noscript>
+				<div class="lm-notice lm-notice-danger">
+					<div>
+						<h4>{{ _('JavaScript required!') }}</h4>
+						<p>{{ _('You must enable JavaScript in your browser or LuCI will not work properly.') }}</p>
+					</div>
+				</div>
+			</noscript>
+{% endif %}

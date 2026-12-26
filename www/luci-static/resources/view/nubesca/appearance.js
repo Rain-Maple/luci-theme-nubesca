@@ -1,0 +1,677 @@
+'use strict';
+'require view';
+'require ui';
+'require uci';
+'require rpc';
+
+/* Nubesca · 外观（系统 → Nubesca）
+ * 只做两件事：管理页背景、登录页背景。两个 slot 存在 /etc/config/nubesca：
+ *   config background 'admin'
+ *       option enabled '0'        # 开关
+ *       option source  'custom'   # custom = 本地上传的图，bing = Bing 每日图
+ *       option dim     '50'       # 遮罩浓度 5~95
+ * 上传落到 /etc/nubesca/<slot>-bg，由 /cgi-bin/nubesca-bg 投递；
+ * Bing 走 /cgi-bin/nubesca-bing（解析出地址后 302 到 bing.com 的原图）。
+ * 背景由 header.ut 服务端直出，所以保存后要刷新一次页面才看到效果。 */
+
+const SLOTS = [
+	{ id: 'admin', title: _('管理页背景'), desc: _('显示在所有管理页的侧栏与卡片后面。') },
+	{ id: 'login', title: _('登录页背景'), desc: _('显示在登录卡片后面；会话过期重新登录时同样生效。') }
+];
+
+/* 主题参数存在同一份 /etc/config/nubesca 的 theme 节：
+ *   option primary ''      # 六位十六进制主色，空 = 用 tokens.css 自带的蓝
+ *   option oncolor ''      # 实心主色底上的字色，空 = 由亮度算
+ *   option radius '16'     # 卡片圆角基准，其余圆角按比例派生
+ *   option rail   '264'    # 侧栏宽度
+ *   option glass  '0'      # 毛玻璃开关
+ *   option blur   '14'     # 毛玻璃模糊半径 */
+const THEME_DEFAULTS = { primary: '', oncolor: '', radius: 16, rail: 264, glass: false, blur: 14 };
+
+const PRESETS = [
+	{ c: '#2169eb', n: _('云岫蓝') },
+	{ c: '#0e9f8e', n: _('松石青') },
+	{ c: '#2e9e5b', n: _('苔绿') },
+	{ c: '#c8862b', n: _('琥珀') },
+	{ c: '#7c5ce6', n: _('黛紫') },
+	{ c: '#d2537a', n: _('胭脂') }
+];
+
+function hexRgb(hex) {
+	const h = String(hex || '').replace('#', '');
+	const m = h.match(/^[0-9a-fA-F]{6}$/);
+
+	if (!m)
+		return null;
+
+	return [
+		parseInt(h.slice(0, 2), 16),
+		parseInt(h.slice(2, 4), 16),
+		parseInt(h.slice(4, 6), 16)
+	];
+}
+
+/* 和 header.ut 里那段同样的算法：先算亮度，再决定主色底上写字用白还是近黑 */
+function onColorFor(hex, forced) {
+	if (forced)
+		return forced;
+
+	const rgb = hexRgb(hex);
+
+	if (!rgb)
+		return '';
+
+	const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+
+	return lum > 160 ? '#0d1220' : '#ffffff';
+}
+
+function themeCss(t) {
+	let css = '';
+	const rgb = hexRgb(t.primary);
+
+	if (rgb) {
+		const h = t.primary.replace('#', '').toLowerCase();
+		const on = onColorFor(t.primary, t.oncolor);
+
+		css += ':root{--bs-primary:#' + h + ';--bs-primary-rgb:' + rgb.join(', ') + ';'
+			+ '--bs-primary-text-emphasis:color-mix(in srgb, #' + h + ' 72%, #000);'
+			+ '--bs-primary-bg-subtle:color-mix(in srgb, #' + h + ' 8%, #fff);'
+			+ '--bs-primary-border-subtle:color-mix(in srgb, #' + h + ' 20%, #fff);'
+			+ '--on-primary-color:' + on + ';}\n'
+			+ ':root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#' + h + ';'
+			+ '--bs-primary-rgb:' + rgb.join(', ') + ';'
+			+ '--bs-primary-text-emphasis:color-mix(in srgb, #' + h + ' 45%, #fff);'
+			+ '--bs-primary-bg-subtle:color-mix(in srgb, #' + h + ' 22%, #0b0e15);'
+			+ '--bs-primary-border-subtle:color-mix(in srgb, #' + h + ' 38%, #0b0e15);'
+			+ '--on-primary-color:' + on + ';}\n';
+	}
+
+	if (t.radius != 16)
+		css += ':root{--lm-radius:' + t.radius + 'px;'
+			+ '--lm-radius-sm:calc(' + t.radius + 'px * .75);'
+			+ '--lm-radius-md:calc(' + t.radius + 'px * .875);'
+			+ '--lm-radius-btn:calc(' + t.radius + 'px * .625);'
+			+ '--lm-radius-chip:calc(' + t.radius + 'px * .5);'
+			+ '--lm-radius-xs:calc(' + t.radius + 'px * .375);'
+			+ '--lm-radius-2xs:calc(' + t.radius + 'px * .25);'
+			+ '--lm-radius-xl:calc(' + t.radius + 'px * 1.125);}\n';
+
+	if (t.rail != 264)
+		css += ':root{--lm-sidebar-w:' + t.rail + 'px;}\n';
+
+	if (t.glass)
+		css += ':root{--lm-glass-blur:' + t.blur + 'px;}\n';
+
+	return css;
+}
+
+/* 预览直接改页面上的变量表，保存前就能看到效果（主色、圆角、侧栏宽度都是即时重排） */
+function paintTheme(t) {
+	let tag = document.getElementById('lm-theme-vars');
+
+	if (!tag) {
+		tag = document.createElement('style');
+		tag.id = 'lm-theme-vars';
+		document.head.appendChild(tag);
+	}
+
+	tag.textContent = themeCss(t);
+	document.body.classList.toggle('lm-glass', !!t.glass);
+}
+
+const callFileRemove = rpc.declare({
+	object: 'file',
+	method: 'remove',
+	params: [ 'path' ]
+});
+
+/* 这套 LuCI（26.358）的 uci.js 只有 save()，没有 commit()：save() 只把改动投到
+   ubus uci set，落在 /tmp/.uci 暂存里，不 commit 就永远写不进 /etc/config。
+   所以写入直接走 ubus 的 uci.set + uci.commit 两个方法（ACL 里两条都授了）。 */
+const callUciSet = rpc.declare({
+	object: 'uci',
+	method: 'set',
+	params: [ 'config', 'section', 'values' ],
+	reject: true
+});
+
+const callUciCommit = rpc.declare({
+	object: 'uci',
+	method: 'commit',
+	params: [ 'config' ],
+	reject: true
+});
+
+/* 上传走 LuCI 自带的 cgi-upload，图片投递走主题自己的 cgi 脚本 */
+function cgiDir() {
+	return String(L.env.cgi_base || '/cgi-bin/luci').replace(/\/luci$/, '');
+}
+
+const IMAGE_PATH = (slot) => '/etc/nubesca/' + slot + '-bg';
+const IMAGE_URL = (slot) => cgiDir() + '/nubesca-bg?slot=' + slot + '&v=' + Date.now();
+/* 主题自带的默认图，随包放在 media/bg 下，不需要上传、也不依赖外网 */
+const MEDIA = String(L.env.media || '/luci-static/nubesca').replace(/\/$/, '');
+const DEFAULT_URL = (slot) => MEDIA + '/bg/' + slot + '.jpg';
+
+function uploadFile(slot, file) {
+	const fd = new FormData();
+
+	fd.append('sessionid', rpc.getSessionID());
+	fd.append('filename', IMAGE_PATH(slot));
+	fd.append('filemode', '644');
+	fd.append('filedata', file, file.name);
+
+	return fetch(cgiDir() + '/cgi-upload', {
+		method: 'POST',
+		body: fd,
+		credentials: 'same-origin'
+	}).then(function (res) {
+		if (!res.ok)
+			throw new Error('HTTP ' + res.status);
+		return res.json();
+	}).then(function (reply) {
+		if (!reply || reply.failure)
+			throw new Error((reply && reply.failure && reply.failure[1]) || _('上传失败。'));
+	});
+}
+
+function removeFile(slot) {
+	return callFileRemove(IMAGE_PATH(slot)).catch(function () {});
+}
+
+return view.extend({
+	load: function () {
+		return uci.load('nubesca');
+	},
+
+	render: function () {
+		const state = {};
+
+		SLOTS.forEach(function (slot) {
+			state[slot.id] = {
+				enabled: uci.get('nubesca', slot.id, 'enabled') === '1',
+				source: uci.get('nubesca', slot.id, 'source') || 'default',
+				dim: parseInt(uci.get('nubesca', slot.id, 'dim') || '50', 10)
+			};
+		});
+
+		/* 主题参数与背景放同一页：主色 / 圆角 / 侧栏宽度 / 毛玻璃 */
+		const th = {
+			primary: uci.get('nubesca', 'theme', 'primary') || '',
+			oncolor: uci.get('nubesca', 'theme', 'oncolor') || '',
+			radius: parseInt(uci.get('nubesca', 'theme', 'radius') || '16', 10),
+			rail: parseInt(uci.get('nubesca', 'theme', 'rail') || '264', 10),
+			glass: uci.get('nubesca', 'theme', 'glass') === '1',
+			blur: parseInt(uci.get('nubesca', 'theme', 'blur') || '14', 10)
+		};
+
+		state.theme = th;
+
+		/* 毛玻璃只有在「至少一张背景图被启用」时才有意义：没图时开关置灰并给提示，
+		   同时把已存的 glass 按关闭预览，避免用户以为生效了。
+		   反过来，用户在本页把背景打开时顺手把毛玻璃一起打开（只是预览态，
+		   仍然要点保存才写配置），省得背景开了却觉得「什么也没变」。 */
+		const glassCtl = { box: null, hint: null, blurRow: null };
+
+		function anyBgEnabled() {
+			return !!(state.admin && state.admin.enabled) || !!(state.login && state.login.enabled);
+		}
+
+		function syncGlass(autoOn) {
+			const on = anyBgEnabled();
+
+			if (glassCtl.box) {
+				glassCtl.box.disabled = !on;
+
+				if (!on) {
+					glassCtl.box.checked = false;
+					th.glass = false;
+					if (glassCtl.blurRow)
+						glassCtl.blurRow.hidden = true;
+					paintTheme(th);
+				}
+				else if (autoOn && !th.glass) {
+					glassCtl.box.checked = true;
+					th.glass = true;
+					if (glassCtl.blurRow)
+						glassCtl.blurRow.hidden = false;
+					paintTheme(th);
+				}
+			}
+			if (glassCtl.hint)
+				glassCtl.hint.hidden = on;
+		}
+
+		/* 每行都配一个「恢复默认」，不让用户靠记忆记 16 / 264 / 14 这几个数 */
+		function resetButton(title, fn) {
+			return E('button', {
+				'class': 'btn cbi-button lm-reset-btn', type: 'button', title: title,
+				click: fn
+			}, _('恢复默认'));
+		}
+
+		function sectionForTheme() {
+			const colorInput = E('input', {
+				type: 'color',
+				value: th.primary || '#2169eb',
+				input: function (ev) {
+					th.primary = ev.target.value;
+					th.oncolor = '';
+					paintTheme(th);
+					syncColorLabel();
+					syncSwatches();
+				}
+			});
+
+			const colorLabel = E('span', { 'class': 'lm-color-hex' }, th.primary || _('跟随主题默认'));
+
+			function syncColorLabel() {
+				colorLabel.textContent = th.primary || _('跟随主题默认');
+			}
+
+			const swatches = PRESETS.map(function (p) {
+				const b = E('button', {
+					type: 'button',
+					'class': 'lm-swatch',
+					style: '--lm-swatch:' + p.c,
+					title: p.n,
+					'aria-label': p.n,
+					click: function () {
+						th.primary = p.c;
+						th.oncolor = '';
+						colorInput.value = p.c;
+						paintTheme(th);
+						syncColorLabel();
+						syncSwatches();
+					}
+				}, E('span', {}));
+
+				b.dataset.color = p.c;
+
+				return b;
+			});
+
+			function syncSwatches() {
+				swatches.forEach(function (b) {
+					b.classList.toggle('is-active',
+						String(th.primary || '').toLowerCase() === b.dataset.color);
+				});
+			}
+
+			const resetBtn = E('button', {
+				'class': 'btn cbi-button', type: 'button',
+				click: function () {
+					th.primary = '';
+					th.oncolor = '';
+					colorInput.value = '#2169eb';
+					paintTheme(th);
+					syncColorLabel();
+					syncSwatches();
+				}
+			}, _('恢复默认'));
+
+			const radiusVal = E('span', { 'class': 'lm-bg-dimval' }, th.radius + 'px');
+			const radiusRange = E('input', {
+				type: 'range', min: 0, max: 26, step: 2, value: th.radius,
+				input: function (ev) {
+					th.radius = parseInt(ev.target.value, 10);
+					radiusVal.textContent = th.radius + 'px';
+					paintTheme(th);
+				}
+			});
+
+			const railVal = E('span', { 'class': 'lm-bg-dimval' }, th.rail + 'px');
+			const railRange = E('input', {
+				type: 'range', min: 200, max: 360, step: 8, value: th.rail,
+				input: function (ev) {
+					th.rail = parseInt(ev.target.value, 10);
+					railVal.textContent = th.rail + 'px';
+					paintTheme(th);
+				}
+			});
+
+			const blurVal = E('span', { 'class': 'lm-bg-dimval' }, th.blur + 'px');
+			const blurRange = E('input', {
+				type: 'range', min: 4, max: 24, step: 2, value: th.blur,
+				input: function (ev) {
+					th.blur = parseInt(ev.target.value, 10);
+					blurVal.textContent = th.blur + 'px';
+					paintTheme(th);
+				}
+			});
+
+			/* 模糊强度在「大片纯色渐变天空」上肉眼看不出差别，所以给一条带山影的样张：
+			   左半原图、右半罩上当前玻璃层，拖滑杆时右半会实时变糊 */
+			const previewImg = (state.admin && state.admin.source === 'bing')
+				? cgiDir() + '/nubesca-bing'
+				: DEFAULT_URL('admin');
+			const glassPreview = E('div', {
+				'class': 'lm-glass-preview',
+				style: '--lm-preview-img: url("' + previewImg + '")'
+			}, [
+				E('span', { 'class': 'lm-glass-frost' }),
+				E('span', { 'class': 'lm-glass-tag lm-glass-tag-a' }, _('原图')),
+				E('span', { 'class': 'lm-glass-tag lm-glass-tag-b' }, _('毛玻璃'))
+			]);
+
+			const blurRow = E('div', { 'class': 'cbi-value' }, [
+				E('label', { 'class': 'cbi-value-title' }, _('模糊强度')),
+				E('div', { 'class': 'cbi-value-field' }, [
+					E('div', { 'class': 'lm-bg-dim' }, [
+						blurRange, blurVal,
+						resetButton(_('模糊强度恢复默认 14px'), function () {
+							th.blur = 14;
+							blurRange.value = 14;
+							blurVal.textContent = '14px';
+							paintTheme(th);
+						})
+					]),
+					glassPreview
+				])
+			]);
+
+			const glassBox = E('input', {
+				type: 'checkbox',
+				change: function (ev) {
+					th.glass = ev.target.checked;
+					blurRow.hidden = !th.glass;
+					paintTheme(th);
+				}
+			});
+
+			glassBox.checked = th.glass;
+			blurRow.hidden = !th.glass;
+
+			glassCtl.box = glassBox;
+			glassCtl.blurRow = blurRow;
+			glassCtl.hint = E('div', { 'class': 'cbi-value-description lm-glass-hint', hidden: true },
+				_('先在下面启用一张背景图，毛玻璃才有东西可模糊。'));
+
+			syncSwatches();
+			syncGlass();
+
+			return E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, _('外观参数')),
+				E('p', { 'class': 'cbi-section-descr' },
+					_('改完立刻在本页生效，点下方“保存”才写入配置；换浏览器或清缓存都不会丢。')),
+				E('div', { 'class': 'cbi-section-node' }, [
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('主色')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-swatches' }, swatches.concat([
+								E('label', { 'class': 'lm-swatch lm-swatch-custom', title: _('自定义颜色') }, [
+									colorInput,
+									E('span', {}, '+')
+								])
+							])),
+							E('div', { 'class': 'lm-color-row' }, [ colorLabel, resetBtn ]),
+							E('div', { 'class': 'cbi-value-description' },
+								_('只换色相：进度条、选中页签、保存并应用、链接都跟着走；字色按亮度自动选黑或白。'))
+						])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('圆角')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-bg-dim' }, [
+								radiusRange, radiusVal,
+								resetButton(_('圆角恢复默认 16px'), function () {
+									th.radius = 16;
+									radiusRange.value = 16;
+									radiusVal.textContent = '16px';
+									paintTheme(th);
+								})
+							]),
+							E('div', { 'class': 'cbi-value-description' },
+								_('以卡片圆角为基准，按钮、输入框、页签按比例一起缩放。'))
+						])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('侧栏宽度')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-bg-dim' }, [
+								railRange, railVal,
+								resetButton(_('侧栏宽度恢复默认 264px'), function () {
+									th.rail = 264;
+									railRange.value = 264;
+									railVal.textContent = '264px';
+									paintTheme(th);
+								})
+							]),
+							E('div', { 'class': 'cbi-value-description' },
+								_('只影响桌面端展开的侧栏；手机上的抽屉仍按视口宽度走。'))
+						])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('毛玻璃')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-inline' }, [
+								E('label', { 'class': 'lm-check' }, [ glassBox, E('span', {}, _('侧栏、顶栏、标题卡、卡片、操作条做半透明模糊')) ]),
+								resetButton(_('毛玻璃恢复默认（关）'), function () {
+									th.glass = false;
+									glassBox.checked = false;
+									blurRow.hidden = true;
+									paintTheme(th);
+								})
+							]),
+							glassCtl.hint,
+							E('div', { 'class': 'cbi-value-description' },
+								_('输入框、下拉、弹层保持不透明，避免糊掉字。'))
+						])
+					]),
+					blurRow
+				])
+			]);
+		}
+
+		function sectionFor(slot) {
+			const st = state[slot.id];
+			const thumb = E('img', { alt: '', 'class': 'lm-bg-thumb', hidden: true });
+			const empty = E('p', { 'class': 'cbi-value-description' }, _('还没有上传图片。'));
+			const fileInput = E('input', { type: 'file', accept: 'image/*', style: 'display:none' });
+			const pickBtn = E('button', { 'class': 'btn cbi-button', type: 'button' }, _('选择图片…'));
+			const dropBtn = E('button', { 'class': 'btn cbi-button-negative', type: 'button', hidden: true }, _('删除'));
+			const errBox = E('div', { 'class': 'alert-message warning', hidden: true });
+
+			/* 预览跟着「来源」走：默认图 / Bing 直接给地址；本地上传才看有没有文件。
+			   「删除」只在真有上传文件时露出来，「选择图片」始终可用（换来源后仍能换图）。 */
+			function paintPreview() {
+				dropBtn.hidden = !st.hasUpload;
+
+				if (st.source === 'bing') {
+					thumb.src = cgiDir() + '/nubesca-bing?t=' + Date.now();
+				}
+				else if (st.source === 'default' || !st.hasUpload) {
+					thumb.src = DEFAULT_URL(slot.id);
+				}
+				else {
+					thumb.src = IMAGE_URL(slot.id);
+				}
+
+				thumb.hidden = false;
+				empty.hidden = true;
+			}
+
+			function refreshPreview() {
+				const probe = new Image();
+
+				probe.onload = function () {
+					st.hasUpload = true;
+					paintPreview();
+				};
+				probe.onerror = function () {
+					st.hasUpload = false;
+					paintPreview();
+				};
+				probe.src = IMAGE_URL(slot.id);
+			}
+
+			pickBtn.addEventListener('click', function () {
+				errBox.hidden = true;
+				fileInput.click();
+			});
+
+			fileInput.addEventListener('change', function () {
+				const file = fileInput.files && fileInput.files[0];
+
+				fileInput.value = '';
+
+				if (!file)
+					return;
+
+				if (!/^image\//.test(file.type || '')) {
+					errBox.textContent = _('请选择图片文件。');
+					errBox.hidden = false;
+					return;
+				}
+
+				if (file.size > 8 * 1024 * 1024) {
+					errBox.textContent = _('图片大于 8 MB。');
+					errBox.hidden = false;
+					return;
+				}
+
+				pickBtn.disabled = true;
+				pickBtn.textContent = _('上传中…');
+
+				uploadFile(slot.id, file).then(function () {
+					refreshPreview();
+					ui.addNotification(null, E('p', {}, _('图片已上传，点“保存”后生效。')), 'info');
+				}).catch(function (err) {
+					errBox.textContent = String((err && err.message) || err);
+					errBox.hidden = false;
+				}).finally(function () {
+					pickBtn.disabled = false;
+					pickBtn.textContent = _('选择图片…');
+				});
+			});
+
+			dropBtn.addEventListener('click', function () {
+				dropBtn.disabled = true;
+				removeFile(slot.id).then(function () {
+					refreshPreview();
+					ui.addNotification(null, E('p', {}, _('图片已删除。')), 'info');
+				}).finally(function () {
+					dropBtn.disabled = false;
+				});
+			});
+
+			const enableBox = E('input', {
+				type: 'checkbox',
+				change: function (ev) {
+					st.enabled = ev.target.checked;
+					syncGlass(ev.target.checked);
+				}
+			});
+
+			/* 同上：布尔属性走 DOM 属性赋值，别用 E() 的字面量 */
+			enableBox.checked = st.enabled;
+
+			const optDefault = E('option', { value: 'default' }, _('自带的默认图'));
+			const optCustom = E('option', { value: 'custom' }, _('本地上传的图片'));
+			const optBing = E('option', { value: 'bing' }, _('Bing 每日图'));
+
+			/* 不能用 E() 的 selected: 布尔写法——LuCI 的 E() 会把 false 也写成属性，
+			   几个 option 都成了 selected，浏览器取最后一个 */
+			optDefault.selected = !(st.source === 'custom' || st.source === 'bing');
+			optCustom.selected = (st.source === 'custom');
+			optBing.selected = (st.source === 'bing');
+
+			const sourceSel = E('select', {
+				change: function (ev) {
+					st.source = ev.target.value;
+					paintPreview();
+				}
+			}, [ optDefault, optCustom, optBing ]);
+
+			const dimVal = E('span', { 'class': 'lm-bg-dimval' }, st.dim + '%');
+			const dimRange = E('input', {
+				type: 'range', min: 5, max: 95, step: 5, value: st.dim,
+				input: function (ev) {
+					st.dim = parseInt(ev.target.value, 10);
+					dimVal.textContent = ev.target.value + '%';
+				}
+			});
+
+			refreshPreview();
+
+			return E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, slot.title),
+				E('p', { 'class': 'cbi-section-descr' }, slot.desc),
+				E('div', { 'class': 'cbi-section-node' }, [
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('启用')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('label', { 'class': 'lm-check' }, [ enableBox, E('span', {}, _('显示这张背景')) ])
+						])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('背景来源')),
+						E('div', { 'class': 'cbi-value-field' }, [ sourceSel ])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('背景图片')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-bg-picker' }, [ thumb, empty ]),
+							E('div', { 'class': 'lm-bg-tools' }, [ pickBtn, dropBtn, fileInput ]),
+							E('div', { 'class': 'cbi-value-description' },
+								_('PNG / JPEG / WebP / GIF，最大 8 MB；来源选 Bing 每日图时忽略这里。')),
+							errBox
+						])
+					]),
+					E('div', { 'class': 'cbi-value' }, [
+						E('label', { 'class': 'cbi-value-title' }, _('遮罩浓度')),
+						E('div', { 'class': 'cbi-value-field' }, [
+							E('div', { 'class': 'lm-bg-dim' }, [ dimRange, dimVal ]),
+							E('div', { 'class': 'cbi-value-description' },
+								_('数值越大文字越清楚，越小图片露得越多。'))
+						])
+					])
+				])
+			]);
+		}
+
+		const cards = [ sectionForTheme() ].concat(SLOTS.map(sectionFor));
+
+		this.state = state;
+
+		return E('div', {}, [
+			E('h2', {}, _('Nubesca 外观')),
+			E('div', { 'class': 'cbi-map-descr' },
+				_('主题参数与背景都走本地配置；只有 Bing 每日图需要联网取一次地址。'))
+		].concat(cards));
+	},
+
+	handleSave: function () {
+		const state = this.state;
+		const jobs = SLOTS.map(function (slot) {
+			const st = state[slot.id];
+
+			return callUciSet('nubesca', slot.id, {
+				enabled: st.enabled ? '1' : '0',
+				source: st.source,
+				dim: String(st.dim)
+			});
+		});
+
+		const th = state.theme;
+
+		jobs.push(callUciSet('nubesca', 'theme', {
+			primary: th.primary,
+			oncolor: th.primary ? onColorFor(th.primary, '') : '',
+			radius: String(th.radius),
+			rail: String(th.rail),
+			glass: th.glass ? '1' : '0',
+			blur: String(th.blur)
+		}));
+
+		return Promise.all(jobs).then(function () {
+			return callUciCommit('nubesca');
+		}).then(function () {
+			ui.addNotification(null, E('p', {}, _('配置已保存，正在刷新…')), 'info');
+			window.setTimeout(function () { location.reload(); }, 700);
+		}).catch(function (err) {
+			ui.addNotification(null, E('p', {}, _('保存失败：') + String((err && err.message) || err)), 'error');
+		});
+	}
+});

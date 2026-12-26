@@ -1,0 +1,41 @@
+#!/bin/sh
+# Nubesca · 把上传的背景图喂给浏览器（/etc/nubesca/<slot>-bg）
+# 上传走 LuCI 的 cgi-upload（有会话与 ACL 保护），这里只做只读投递，
+# 路径固定成两个 slot，不接受任意路径。
+
+slot="${QUERY_STRING#*slot=}"
+slot="${slot%%&*}"
+case "$slot" in
+	admin|login) ;;
+	*) slot="" ;;
+esac
+
+FILE="/etc/nubesca/${slot}-bg"
+
+if [ -z "$slot" ] || [ ! -r "$FILE" ]; then
+	printf 'Status: 404 Not Found\r\n'
+	printf 'Content-Type: text/plain\r\n'
+	printf '\r\n'
+	exit 0
+fi
+
+# 这台设备没装 od（BusyBox 只带 hexdump），别拿 od 判文件头
+magic=$(hexdump -n 4 -e '4/1 "%02x"' "$FILE" 2>/dev/null)
+case "$magic" in
+	89504e47) TYPE="image/png" ;;
+	ffd8ff*) TYPE="image/jpeg" ;;
+	47494638) TYPE="image/gif" ;;
+	52494646) TYPE="image/webp" ;;
+	*) TYPE="application/octet-stream" ;;
+esac
+
+# 文件被换掉时 URL 上的 v=mtime 会变；这里再给一个弱缓存，避免每次刷新都重下原图
+printf 'Status: 200 OK\r\n'
+printf 'Content-Type: %s\r\n' "$TYPE"
+printf 'Content-Length: %s\r\n' "$(wc -c < "$FILE")"
+printf 'Cache-Control: public, max-age=600\r\n'
+printf 'X-Content-Type-Options: nosniff\r\n'
+printf '\r\n'
+cat "$FILE"
+
+exit 0

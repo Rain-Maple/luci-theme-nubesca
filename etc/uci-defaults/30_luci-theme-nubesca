@@ -1,0 +1,40 @@
+#!/bin/sh
+# Nubesca 主题安装后：注册主题并切换为默认主题
+[ -f /www/luci-static/nubesca/css/nubesca.css ] || exit 0
+[ -f /etc/config/luci ] || exit 0
+
+uci -q get luci.main >/dev/null 2>&1 || uci set luci.main=main
+uci -q set luci.main.mediaurlbase='/luci-static/nubesca'
+uci -q set luci.themes.Nubesca='/luci-static/nubesca'
+uci -q commit luci
+
+# 背景配置：只补齐缺的节，不动已有值
+[ -f /etc/config/nubesca ] || {
+	mkdir -p /etc/nubesca
+	touch /etc/config/nubesca
+}
+uci -q get nubesca.admin >/dev/null 2>&1 || {
+	uci -q set nubesca.admin=background
+	uci -q set nubesca.admin.enabled='0'
+	uci -q set nubesca.admin.source='default'
+	uci -q set nubesca.admin.dim='50'
+}
+uci -q get nubesca.login >/dev/null 2>&1 || {
+	uci -q set nubesca.login=background
+	uci -q set nubesca.login.enabled='0'
+	uci -q set nubesca.login.source='default'
+	uci -q set nubesca.login.dim='55'
+}
+uci -q get nubesca.theme >/dev/null 2>&1 || {
+	uci -q set nubesca.theme=theme
+	uci -q set nubesca.theme.primary=''
+	uci -q set nubesca.theme.oncolor=''
+	uci -q set nubesca.theme.radius='16'
+	uci -q set nubesca.theme.rail='264'
+	uci -q set nubesca.theme.glass='0'
+	uci -q set nubesca.theme.blur='14'
+}
+uci -q commit nubesca
+mkdir -p /etc/nubesca
+
+exit 0

@@ -1,0 +1,17 @@
+# 统一换行：仓库内一律 LF（Makefile 与 sh 脚本用 CRLF 会直接编译失败）
+* text=auto eol=lf
+
+# 二进制资源不要做换行转换，也不要尝试文本 diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ipk binary
+*.apk binary
+
+# 文档里的截图在 GitHub 上按二进制展示
+docs/screenshots/** -text

@@ -1,0 +1,23 @@
+# 打包产物
+*.ipk
+*.apk
+*.o
+*.ko
+/bin/
+/build/
+
+# 本地开发脚手架（部署脚本、图标生成脚本、补丁脚本、历史备份）
+_backup/
+preview/
+_*.py
+
+# 编辑器 / 系统垃圾
+*.tmp
+*.bak
+*.orig
+*.rej
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,45 @@
+#!/bin/sh
+# Nubesca · Bing 每日图：把 HPImageArchive 里的图片地址解析出来，回一个 302，
+# 浏览器拿到的是 bing.com 上的原图（跨域图片可以直接当 CSS 背景，不需要 CORS）。
+# 解析结果缓存在 /tmp 里 6 小时，避免每次开页面都去问一次 Bing。
+
+CACHE="/tmp/nubesca-bing-cache"
+now=$(date +%s)
+
+if [ -s "$CACHE" ]; then
+	ts=$(sed -n 1p "$CACHE")
+	url=$(sed -n 2p "$CACHE")
+	if [ -n "$url" ] && [ -n "$ts" ] && [ $((now - ts)) -lt 21600 ]; then
+		printf 'Status: 302 Found\r\n'
+		printf 'Location: %s\r\n' "$url"
+		printf 'Cache-Control: public, max-age=3600\r\n'
+		printf '\r\n'
+		exit 0
+	fi
+fi
+
+json=$(uclient-fetch -q -O - 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN' 2>/dev/null)
+url=$(printf '%s' "$json" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p' | head -1 | sed 's/&amp;/\&/g')
+
+if [ -z "$url" ]; then
+	printf 'Status: 503 Service Unavailable\r\n'
+	printf 'Content-Type: text/plain\r\n'
+	printf 'Cache-Control: no-store\r\n'
+	printf '\r\n'
+	printf 'bing daily image is not reachable\n'
+	exit 0
+fi
+
+case "$url" in
+	http*) ;;
+	*) url="https://www.bing.com${url}" ;;
+esac
+
+printf '%s\n%s\n' "$now" "$url" > "$CACHE"
+
+printf 'Status: 302 Found\r\n'
+printf 'Location: %s\r\n' "$url"
+printf 'Cache-Control: public, max-age=3600\r\n'
+printf '\r\n'
+
+exit 0

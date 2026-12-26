@@ -1,0 +1,17 @@
+config background 'admin'
+	option enabled '0'
+	option source 'default'
+	option dim '50'
+
+config background 'login'
+	option enabled '0'
+	option source 'default'
+	option dim '55'
+
+config theme 'theme'
+	option primary ''
+	option oncolor ''
+	option radius '16'
+	option rail '264'
+	option glass '0'
+	option blur '14'
