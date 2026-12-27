@@ -11,11 +11,8 @@
 	const hostname = striptags(boardinfo.hostname ?? 'OpenWrt');
 	const pagetitle = dispatched?.title ? _(dispatched.title) : null;
 
-	{# Brand mark: the right stem of the N stops at y=30, leaving a gap of 2 to the 8-unit dot
-			   above; the dot uses --lm-mark-dot (warm yellow) and the group is centred on its content
-			   bbox (translate 9.5,−1). Changing the geometry means changing the login card block too. #}
-	{# Two-level path (group / module) rendered server-side, so a JS fill cannot make the topbar
-			   flicker while navigating; pages without a menu node fall back to the page title #}
+	// two-level path (group / module) rendered server-side, so a JS fill cannot make the topbar
+	// flicker while navigating; pages without a menu node fall back to the page title
 	let lm_crumb = [];
 	if (!blank_page) {
 		try {
@@ -33,12 +30,12 @@
 		// topbar path: walk the menu tree for the two levels (group / module) and emit the HTML server-side.
 		if (length(lm_crumb) > 2)
 			lm_crumb = [ lm_crumb[0], lm_crumb[length(lm_crumb) - 2] ];
-		// filling it from JS would show the page title first and then replace it, which flashes the whole bar.
+		// a two-level "System / System" carries no information, so it collapses to one level and yields to the title
 		if (length(lm_crumb) > 1 && lm_crumb[0] == lm_crumb[1])
 			lm_crumb = [ lm_crumb[0] ];
 	}
 
-	// two levels only: the top group plus the parent of the current page (the title is left to the tab strip and the page card)
+	// the cache fingerprint is the newest mtime of the theme's static assets, so editing only tokens.css still busts it
 	let lm_mtime = 0;
 	const lm_assets = [ 'css/base.css', 'css/tokens.css', 'css/nubesca.css', 'js/nubesca.js', '../resources/menu-nubesca.js' ];
 	for (let i = 0; i < length(lm_assets); i++) {
@@ -50,12 +47,10 @@
 	}
 	let assetv = lm_mtime ? `${version.luciversion}-${lm_mtime}` : (version.luciversion ?? '1');
 
-	// a two-level "System / System" carries no information, so it collapses to one level and yields to the title
-	// the cache fingerprint is the newest mtime of the theme's static assets, so editing only tokens.css still busts it
+	// page background: one section of /etc/config/nubesca per admin page and login page. It must be server-rendered —
+	// the login page has no session, the theme JS gets no ubus/uci permission, and a JS fill would paint white first.
 	let lm_bg = null;
 	try {
-		// page background: one section of /etc/config/nubesca per admin page and login page. It must be server-rendered —
-		// the login page has no session, the theme JS gets no ubus/uci permission, and a JS fill would paint white first.
 		const lm_slot = blank_page ? 'login' : 'admin';
 		const lm_cur = require('uci').cursor();
 		lm_cur.load('nubesca');
@@ -68,7 +63,7 @@
 			else if (lm_src === 'default')
 				lm_url = `${media}/bg/${lm_slot}.jpg`;
 			else {
-				// when a session expires LuCI keeps the URL and the request path still looks like admin, so the
+				// an uploaded image only: no file means no URL, otherwise the console logs a pointless 404
 				const lm_st = require('fs').stat(`/etc/nubesca/${lm_slot}-bg`);
 				if (lm_st)
 					lm_url = `/cgi-bin/nubesca-bg?slot=${lm_slot}&amp;v=${lm_st.mtime}`;
@@ -80,8 +75,8 @@
 		lm_bg = null;
 	}
 
-	// decision uses "is this the login template" (sysauth.ut wraps it in blank_page) instead of the path.
-	// only attach an image when something was uploaded, otherwise the console logs a pointless 404
+	// theme parameters (accent / radius / rail width / frosted glass) are server-rendered for the same reason,
+	// otherwise the first paint uses the default blue and then jumps to the chosen accent (a flash)
 	let lm_theme = null;
 	try {
 		const lm_tcur = require('uci').cursor();
@@ -130,7 +125,6 @@
 				css += `:root{--lm-sidebar-w:${t_rail}px;}` + "\n";
 			if (t_glass)
 				css += `:root{--lm-glass-blur:${t_blur}px;}` + "\n";
-			// theme parameters (accent / radius / rail width / frosted glass) are server-rendered for the same reason,
 			lm_theme = { css: css, glass: t_glass && !!lm_bg };
 		}
 	} catch (e) {
@@ -147,7 +141,8 @@
 	<script>
 		(function () {
 			try {
-				// otherwise the first paint uses the default blue and then jumps to the chosen accent (a flash)
+				// the stored color mode is applied before the first paint, so the page does not flash light and then dark;
+				// the pre-rename key lumen-mode is still read as a fallback so the user's choice survives
 				var m = localStorage.getItem('nubesca-mode') || localStorage.getItem('lumen-mode');
 				if (m !== 'light' && m !== 'dark' && m !== 'auto')
 					m = 'auto';
@@ -157,7 +152,7 @@
 				var r = document.documentElement;
 				r.setAttribute('data-theme', eff);
 				r.setAttribute('data-darkmode', eff === 'dark' ? 'true' : 'false');
-				// without a background there is nothing to blur, so body gets no .lm-glass
+				// the sidebar state is applied on the first paint too, otherwise the full sidebar appears and then collapses
 				if (localStorage.getItem('nubesca-rail') === '1')
 					r.classList.add('lm-rail');
 			} catch (e) {}
@@ -192,7 +187,9 @@
 
 	<aside class="lm-side" id="lm-side">
 		<div class="lm-brand">
-			// the pre-rename key lumen-mode is still read as a fallback so the user's choice survives
+			{# Brand mark: the right stem of the N stops at y=30, leaving a gap of 2 to the 8-unit dot
+			   above; the dot uses --lm-mark-dot (warm yellow) and the group is centred on its content
+			   bbox (translate 9.5,-1). Changing the geometry means changing the login card block too. #}
 			<span class="lm-brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(9.5,-1)"><path d="M10 46 V20 L35 46 V30"/><circle class="lm-mark-dot" cx="35" cy="20" r="4" stroke="none"/></g></svg></span>
 			<span class="lm-brand-meta">
 				<span class="lm-brand-name">{{ entityencode(hostname, true) }}</span>
@@ -245,7 +242,7 @@
 			</button>
 
 			<div class="lm-crumb">
-				// the sidebar state must be applied on the first paint, otherwise the full sidebar appears and then collapses (a flash)
+				{# the two-level path above; with a single level the page title is shown instead #}
 				{% if (length(lm_crumb) > 1): %}
 				<span class="lm-crumb-group">{% for (let lm_seg in lm_crumb): %}<span class="lm-crumb-seg">{{ entityencode(lm_seg, true) }}</span>{% endfor %}</span>
 				{% endif %}
