@@ -4952,6 +4952,22 @@ body.lm-glass :is(#maincontent, #modal_overlay) .ifacebox {
 	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 6px));
 }
 
+/* the icon-rail flyout is positioned fixed inside the sidebar, and a backdrop-filter on .lm-side makes that sidebar a
+   containing block for it: the panel is then clipped away and never drawn at all. In the rail the sidebar therefore
+   drops its own blur (it is a 72px strip, the loss is invisible) and the flyout carries the glass instead; left opaque
+   the panel reads as a card pasted on the photo, the one hole in an otherwise glassy rail. */
+html.lm-rail body.lm-glass .lm-side {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+html.lm-rail body.lm-glass .lm-side .lm-group[data-rail-open] > .lm-list {
+	background: color-mix(in srgb, var(--lm-surface) 72%, transparent);
+	border-color: color-mix(in srgb, var(--lm-border) 68%, transparent);
+	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.16);
+	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.16);
+}
+
 /* the footer sits straight on the photo with no card behind it, so the faint grey that works on a solid page turns
    illegible; under glass it takes the body text colour and a soft plate */
 body.lm-glass .lm-foot {
