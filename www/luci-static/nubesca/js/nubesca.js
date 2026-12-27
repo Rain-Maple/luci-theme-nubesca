@@ -763,36 +763,23 @@
 		setTimeout(patch, 0);
 })();
 
-/* Chromium will not compose LuCI's fixed dialog layer over a page that carries backdrop-filter
-   surfaces: #modal_overlay and .modal are inserted, they swallow every click, and nothing is painted.
-   Dropping .lm-glass brings the dialog back every single time, so the frost is suspended for as long
-   as a dialog is open and restored the moment it closes. The scrim dims the page meanwhile. */
+/* Chromium will not compose LuCI's fixed dialog layer while a frosted *fixed* bar sits behind it:
+   #modal_overlay and .modal get inserted, swallow every click and paint nothing. The trigger is the
+   fixed sidebar / topbar, not the cards (cards plus the modal compose fine), so while a dialog is open
+   those two bars only drop their backdrop-filter — they sit under the scrim at that moment and lose
+   nothing — and every other surface keeps the frost, the dialog itself included. */
 (function () {
-	/* stays true for the life of the page once the server has asked for frost, so a wiped class is
-	   re-asserted instead of being forgotten after the first dialog */
-	let wantGlass = true;
-
 	function sync() {
 		const body = document.body;
-		if (!body)
-			return;
-		const open = body.classList.contains('modal-overlay-active');
-		const has = body.classList.contains('lm-glass');
-		if (open && has)
-			body.classList.remove('lm-glass');
-		else if (!open && wantGlass && !has)
-			body.classList.add('lm-glass');
-	}
-
-	function start() {
-		wantGlass = document.body.classList.contains('lm-glass');
-		sync();
-		if (window.MutationObserver)
-			new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+		if (body)
+			body.classList.toggle('lm-modal-open', body.classList.contains('modal-overlay-active'));
 	}
 
 	if (document.readyState === 'loading')
-		document.addEventListener('DOMContentLoaded', start);
+		document.addEventListener('DOMContentLoaded', sync);
 	else
-		start();
+		sync();
+
+	if (window.MutationObserver)
+		new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();

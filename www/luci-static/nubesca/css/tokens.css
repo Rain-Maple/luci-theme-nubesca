@@ -118,6 +118,11 @@
 	--lm-radius-md: 14px;     /* tab pills, popovers */
 	--lm-radius-xl: 18px;     /* topbar, bottom sheet */
 	--lm-radius-pill: 999px;  /* pills: switches, badges, progress bars, scrollbars */
+	/* stacking layers: the modal scrim and the surfaces that must be painted above it. The reskinned
+	   native-select popup (.lm-select-pop) is appended to body, so inside a cbi-modal it only stays
+	   visible when its layer outranks the scrim */
+	--lm-z-modal: 3000;
+	--lm-z-popover: 3100;
 	--lm-shadow-sm: var(--bs-box-shadow-sm);
 	--lm-shadow: var(--bs-box-shadow);
 	--lm-shadow-lg: var(--bs-box-shadow-lg);

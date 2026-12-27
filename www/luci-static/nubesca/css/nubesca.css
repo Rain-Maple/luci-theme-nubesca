@@ -1793,6 +1793,16 @@ body #modal_overlay > .modal.alert-message {
 			background: var(--lm-surface);
 			box-shadow: var(--lm-shadow-sm);
 		}
+		/* the device tooltip of an interface badge is absolutely positioned and parked off-screen until the badge is
+		   hovered: both the badge's overflow and its own backdrop-filter would cut it off, so while the tooltip is
+		   hovered the badge releases both and is lifted above the neighbouring cells */
+		:is(#maincontent, #modal_overlay) .ifacebox:has(.cbi-tooltip-container:hover) {
+			overflow: visible;
+			position: relative;
+			z-index: 5;
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
 		:is(#maincontent, #modal_overlay) .ifacebox-head {
 			padding: 7px 11px;
 			border-bottom: 1px solid var(--lm-border);
@@ -2117,7 +2127,7 @@ body .cbi-tooltip-container {
 .lm-login {
 			position: fixed;
 			inset: 0;
-			z-index: 3000;
+			z-index: var(--lm-z-modal);
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -2426,7 +2436,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				position: fixed;
 				top: 0;
 				bottom: 0;
-				z-index: 3000;
+				z-index: var(--lm-z-modal);
 				overflow: auto;
 				transition: opacity 0.125s ease-in;
 				opacity: 0;
@@ -4642,7 +4652,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
    to 13. */
 body .lm-select-pop {
 	position: fixed;
-	z-index: 1200;
+	z-index: var(--lm-z-popover);
 	max-height: 268px;
 	margin: 0;
 	padding: 6px;
@@ -4861,12 +4871,12 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section-node > h3 {
 	background: transparent;
 }
 
-/* modals join the glass family with a much higher opacity (0.9): they are action containers holding forms and long
-   lists and too much blur makes text unreadable. Header and button strips keep a solid --lm-surface base so they do not
+/* modals join the glass family with a higher opacity than the cards (0.72 vs 0.6): they hold forms and long lists
+   and too much blur makes text unreadable. Header and button strips keep a solid --lm-surface base so they do not
    blend into the body when stuck to top or bottom. */
 body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
 body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
-	background-color: rgb(255 255 255 / 0.9);
+	background-color: rgb(255 255 255 / 0.72);
 	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.2);
 	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.2);
 }
@@ -4875,7 +4885,7 @@ body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
 :root[data-theme="dark"] body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login),
 :root[data-darkmode="true"] body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
 :root[data-darkmode="true"] body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
-	background-color: rgb(22 28 38 / 0.92);
+	background-color: rgb(22 28 38 / 0.78);
 }
 
 /* a textarea is for reading content, not for typing a word into a single-line box, so it turns translucent in glass mode
@@ -5003,6 +5013,16 @@ html.lm-rail body.lm-glass .lm-side .lm-group[data-rail-open] > .lm-list {
 	border-color: color-mix(in srgb, var(--lm-border) 68%, transparent);
 	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.16);
 	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.16);
+}
+
+/* while a dialog is open the fixed frosted bars drop their blur: Chromium refuses to compose LuCI's fixed dialog
+   layer on top of them (the scrim and the modal are painted nowhere and swallow clicks). They lie under the scrim
+   at that moment, so nothing is lost; nubesca.js sets .lm-modal-open with the dialog. */
+body.lm-modal-open .lm-side,
+body.lm-modal-open .lm-top,
+html.lm-rail body.lm-modal-open .lm-side .lm-group[data-rail-open] > .lm-list {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 }
 
 /* the footer sits straight on the photo with no card behind it, so the faint grey that works on a solid page turns
