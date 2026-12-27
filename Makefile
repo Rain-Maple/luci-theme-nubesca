@@ -33,6 +33,12 @@ define Package/luci-theme-nubesca/conffiles
 /etc/config/nubesca
 endef
 
+# The theme carries its files in the package tree (usr/, www/, etc/) and has no PKG_SOURCE, so the default
+# prepare leaves PKG_BUILD_DIR missing and the build stops at the .built stamp; an empty directory is enough.
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+endef
+
 define Build/Compile
 endef
 
