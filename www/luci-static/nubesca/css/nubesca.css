@@ -4938,6 +4938,13 @@ body.lm-glass #maincontent #view > p:has(> textarea) {
 	background: rgb(22 28 38 / 0.56);
 }
 
+/* the base row is a solid surface of its own, so every odd row paints a white rectangle on top of the card and only
+   the zebra rows are already handled below; dropping the base fill to transparent leaves the card plate visible and
+   the zebra tint on top of it (the diagnostics form table, which has no card of its own, is the clearest case) */
+body.lm-glass :is(#maincontent, #modal_overlay) .table .tr {
+	background: transparent;
+}
+
 /* every other row and the interface chips are opaque surfaces meant to sit on a solid card; on a glass card they read
    as paper strips glued to the glass. In glass mode they keep the surface tone but let the backdrop through. */
 body.lm-glass :is(#maincontent, #modal_overlay) .table .tr.cbi-rowstyle-2,
@@ -4950,6 +4957,36 @@ body.lm-glass :is(#maincontent, #modal_overlay) .ifacebox {
 	background-color: color-mix(in srgb, var(--lm-surface) 55%, transparent);
 	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 6px));
 	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 6px));
+}
+
+/* the login card is the one modal that lives outside #modal_overlay (sysauth.ut renders it in .lm-login) and is
+   excluded from the generic modal rule, so it kept the solid --lm-popover and sat on the photo as a paper card; it
+   takes the same plate and a slightly stronger blur as the other popups */
+body.lm-glass .lm-login .modal.login {
+	background-color: color-mix(in srgb, var(--lm-surface) 62%, transparent);
+	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.16);
+	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.16);
+}
+
+/* two places still paint a hard plate under the photo: the page tab strip carries the solid --lm-tabbar-bg, and the
+   realtime view writes background:#fff / border:1px solid #000 inline on its chart box and sets the svg background
+   with !important. Both punch opaque rectangles through the glass, so they get the card treatment; !important appears
+   only where the value being replaced is itself inline or important. */
+body.lm-glass :is(#maincontent, #modal_overlay) :is(.cbi-tabmenu, .tabs) {
+	background: color-mix(in srgb, var(--lm-surface) 55%, transparent);
+	border-color: color-mix(in srgb, var(--lm-border) 62%, transparent);
+	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
+	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
+}
+
+body.lm-glass #maincontent .cbi-section > div[style*="background:#fff"] {
+	border: 1px solid color-mix(in srgb, var(--lm-border) 62%, transparent) !important;
+	border-radius: var(--lm-radius-sm);
+	background: color-mix(in srgb, var(--lm-surface) 55%, transparent) !important;
+}
+
+body.lm-glass #maincontent .cbi-section > div[style*="background:#fff"] svg {
+	background: transparent !important;
 }
 
 /* the icon-rail flyout is positioned fixed inside the sidebar, and a backdrop-filter on .lm-side makes that sidebar a
