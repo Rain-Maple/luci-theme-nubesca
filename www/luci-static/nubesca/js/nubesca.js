@@ -762,3 +762,37 @@
 	if (!patch())
 		setTimeout(patch, 0);
 })();
+
+/* Chromium will not compose LuCI's fixed dialog layer over a page that carries backdrop-filter
+   surfaces: #modal_overlay and .modal are inserted, they swallow every click, and nothing is painted.
+   Dropping .lm-glass brings the dialog back every single time, so the frost is suspended for as long
+   as a dialog is open and restored the moment it closes. The scrim dims the page meanwhile. */
+(function () {
+	/* stays true for the life of the page once the server has asked for frost, so a wiped class is
+	   re-asserted instead of being forgotten after the first dialog */
+	let wantGlass = true;
+
+	function sync() {
+		const body = document.body;
+		if (!body)
+			return;
+		const open = body.classList.contains('modal-overlay-active');
+		const has = body.classList.contains('lm-glass');
+		if (open && has)
+			body.classList.remove('lm-glass');
+		else if (!open && wantGlass && !has)
+			body.classList.add('lm-glass');
+	}
+
+	function start() {
+		wantGlass = document.body.classList.contains('lm-glass');
+		sync();
+		if (window.MutationObserver)
+			new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+	}
+
+	if (document.readyState === 'loading')
+		document.addEventListener('DOMContentLoaded', start);
+	else
+		start();
+})();
