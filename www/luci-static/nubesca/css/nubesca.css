@@ -1803,6 +1803,11 @@ body #modal_overlay > .modal.alert-message {
 			-webkit-backdrop-filter: none;
 			backdrop-filter: none;
 		}
+		/* the same tooltips also appear on plain badges inside a table cell (devices tab); there it is the table's
+		   own overflow — kept for the rounded corners — that would cut them off */
+		:is(#maincontent, #modal_overlay) .cbi-section-table:has(.cbi-tooltip-container:hover) {
+			overflow: visible;
+		}
 		:is(#maincontent, #modal_overlay) .ifacebox-head {
 			padding: 7px 11px;
 			border-bottom: 1px solid var(--lm-border);
