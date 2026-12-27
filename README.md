@@ -102,6 +102,13 @@ find bin/packages -name 'luci-theme-nubesca-*.apk'
 # 典型路径：bin/packages/x86_64/base/luci-theme-nubesca-1.0.1-r1.apk
 ```
 
+如果 `bin/packages` 下没有产物，先清掉这一包的构建目录再重来：
+
+```sh
+make package/luci-theme-nubesca/clean
+make package/luci-theme-nubesca/compile V=s
+```
+
 文件名规则是 `<包名>-<PKG_VERSION>-r<PKG_RELEASE>.apk`；`-r1` 来自 `Makefile` 里的 `PKG_RELEASE:=1`。
 
 仓库自带打包前自检，clone 下来可以先跑一遍（核对源路径、换行、关键文件）：
