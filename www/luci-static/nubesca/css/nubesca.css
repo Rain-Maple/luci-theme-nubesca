@@ -5169,6 +5169,50 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	border-color: rgb(255 255 255 / 0.08);
 }
 
+/* nested card groups (backup/flash sections, tabbed modal forms and VLAN/table subsections) should not stack another
+   translucent plate: keep only their border and let the parent card or modal show through */
+body :is(#maincontent, #modal_overlay) .cbi-section .cbi-section,
+body #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
+	background-color: transparent;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+:root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section .cbi-section,
+:root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section .cbi-section,
+:root[data-theme="dark"] body.lm-glass #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section,
+:root[data-darkmode="true"] body.lm-glass #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
+	background-color: transparent;
+}
+
+/* the dispatch details on 404/500 pages are two bare siblings after the title card; group them in one bordered box */
+#maincontent > p:has(+ tt),
+#maincontent > tt {
+	margin-left: 0;
+	margin-right: 0;
+	border: 1px solid var(--lm-border);
+	background: transparent;
+}
+
+#maincontent > p:has(+ tt) {
+	margin-bottom: 0;
+	padding: 16px 20px 12px;
+	border-bottom: 0;
+	border-radius: var(--lm-radius-xl) var(--lm-radius-xl) 0 0;
+	color: var(--lm-muted);
+}
+
+#maincontent > tt {
+	display: block;
+	margin-bottom: 18px;
+	padding: 0 20px 16px;
+	border-top: 0;
+	border-radius: 0 0 var(--lm-radius-xl) var(--lm-radius-xl);
+	color: var(--lm-faint);
+	word-break: break-all;
+}
+
 /* blur preview strip: original on the left, current glass on the right, dragging the slider shows the difference */
 .lm-glass-preview {
 	position: relative;
