@@ -100,17 +100,95 @@
 				const cb = hd(substr(h, 4, 1)) * 16 + hd(substr(h, 5, 1));
 				const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb;
 				const on = t_oncolor || (lum > 160 ? '#0d1220' : '#ffffff');
+				const rgbToHsl = (r, g, b) => {
+					r = r / 255.0;
+					g = g / 255.0;
+					b = b / 255.0;
+					const mx = max(r, max(g, b));
+					const mn = min(r, min(g, b));
+					const l = (mx + mn) / 2;
+					let hh = 0;
+					let s = 0;
+					if (mx !== mn) {
+						const d = mx - mn;
+						s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+						if (mx === r)
+							hh = (g - b) / d + (g < b ? 6 : 0);
+						else if (mx === g)
+							hh = (b - r) / d + 2;
+						else
+							hh = (r - g) / d + 4;
+						hh *= 60;
+					}
+					return [hh, s, l];
+				};
+				const hueToRgb = (p, q, t) => {
+					if (t < 0)
+						t += 1.0;
+					if (t > 1)
+						t -= 1.0;
+					if (t < 1.0 / 6.0)
+						return p + (q - p) * 6.0 * t;
+					if (t < 0.5)
+						return q;
+					if (t < 2.0 / 3.0)
+						return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+					return p;
+				};
+				const hslToRgb = (hh, s, l) => {
+					hh = hh / 360.0;
+					if (s === 0) {
+						const v = int(l * 255 + 0.5);
+						return [v, v, v];
+					}
+					const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+					const p = 2 * l - q;
+					return [
+						int(hueToRgb(p, q, hh + 1.0 / 3.0) * 255.0 + 0.5),
+						int(hueToRgb(p, q, hh) * 255.0 + 0.5),
+						int(hueToRgb(p, q, hh - 1.0 / 3.0) * 255.0 + 0.5)
+					];
+				};
+				const lightenRgb = (rgb, amount) => {
+					const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+					return hslToRgb(hsl[0], hsl[1], min(1, hsl[2] + amount));
+				};
+				const channelLuminance = (v) => {
+					const c = v / 255.0;
+					return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+				};
+				const rgbLuminance = (rgb) =>
+					0.2126 * channelLuminance(rgb[0])
+					+ 0.7152 * channelLuminance(rgb[1])
+					+ 0.0722 * channelLuminance(rgb[2]);
+				const contrastRatio = (a, b) => {
+					const la = rgbLuminance(a);
+					const lb = rgbLuminance(b);
+					return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+				};
+				const darkRgb = lightenRgb([cr, cg, cb], 0.1);
+				const hexDigit = (n) => chr(n < 10 ? 48 + n : 97 + n - 10);
+				let darkHex = '';
+				for (let di = 0; di < 3; di++) {
+					const dv = darkRgb[di];
+					darkHex += hexDigit(int(dv / 16)) + hexDigit(dv % 16);
+				}
+				/* the stored oncolor is the light-mode derived value; dark mode uses the lightened accent and
+				   chooses its own contrast text, matching the default blue token set */
+				const darkOn = contrastRatio(darkRgb, [13, 18, 32]) >= contrastRatio(darkRgb, [255, 255, 255])
+					? '#0d1220'
+					: '#ffffff';
 				css += `:root{--bs-primary:#${h};--bs-primary-rgb:${cr}, ${cg}, ${cb};`
 					+ `--bs-primary-text-emphasis:color-mix(in srgb, #${h} 72%, #000);`
 					+ `--bs-primary-bg-subtle:color-mix(in srgb, #${h} 8%, #fff);`
 					+ `--bs-primary-border-subtle:color-mix(in srgb, #${h} 20%, #fff);`
 					+ `--on-primary-color:${on};}` + "\n"
-					+ `:root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#${h};`
-					+ `--bs-primary-rgb:${cr}, ${cg}, ${cb};`
+					+ `:root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#${darkHex};`
+					+ `--bs-primary-rgb:${darkRgb[0]}, ${darkRgb[1]}, ${darkRgb[2]};`
 					+ `--bs-primary-text-emphasis:color-mix(in srgb, #${h} 45%, #fff);`
 					+ `--bs-primary-bg-subtle:color-mix(in srgb, #${h} 22%, #0b0e15);`
 					+ `--bs-primary-border-subtle:color-mix(in srgb, #${h} 38%, #0b0e15);`
-					+ `--on-primary-color:${on};}` + "\n";
+					+ `--on-primary-color:${darkOn};}` + "\n";
 			}
 			if (t_radius != 16)
 				css += `:root{--lm-radius:${t_radius}px;`

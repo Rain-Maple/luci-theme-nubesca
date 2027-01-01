@@ -66,6 +66,98 @@ function onColorFor(hex, forced) {
 	return lum > 160 ? '#0d1220' : '#ffffff';
 }
 
+function rgbToHsl(r, g, b) {
+	r /= 255;
+	g /= 255;
+	b /= 255;
+
+	const max = Math.max(r, g, b);
+	const min = Math.min(r, g, b);
+	const l = (max + min) / 2;
+	let h = 0;
+	let s = 0;
+
+	if (max !== min) {
+		const d = max - min;
+		s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+
+		if (max === r)
+			h = (g - b) / d + (g < b ? 6 : 0);
+		else if (max === g)
+			h = (b - r) / d + 2;
+		else
+			h = (r - g) / d + 4;
+
+		h *= 60;
+	}
+
+	return [h, s, l];
+}
+
+function hueToRgb(p, q, t) {
+	if (t < 0)
+		t += 1;
+	if (t > 1)
+		t -= 1;
+	if (t < 1 / 6)
+		return p + (q - p) * 6 * t;
+	if (t < 1 / 2)
+		return q;
+	if (t < 2 / 3)
+		return p + (q - p) * (2 / 3 - t) * 6;
+	return p;
+}
+
+function hslToRgb(h, s, l) {
+	h /= 360;
+
+	if (s === 0) {
+		const v = Math.round(l * 255);
+		return [v, v, v];
+	}
+
+	const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+	const p = 2 * l - q;
+
+	return [
+		Math.round(hueToRgb(p, q, h + 1 / 3) * 255),
+		Math.round(hueToRgb(p, q, h) * 255),
+		Math.round(hueToRgb(p, q, h - 1 / 3) * 255)
+	];
+}
+
+function lightenRgb(rgb, amount) {
+	const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+	return hslToRgb(hsl[0], hsl[1], Math.min(1, hsl[2] + amount));
+}
+
+function channelLuminance(v) {
+	const c = v / 255;
+	return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function rgbLuminance(rgb) {
+	return 0.2126 * channelLuminance(rgb[0])
+		+ 0.7152 * channelLuminance(rgb[1])
+		+ 0.0722 * channelLuminance(rgb[2]);
+}
+
+function contrastRatio(a, b) {
+	const la = rgbLuminance(a);
+	const lb = rgbLuminance(b);
+	return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function darkOnColorFor(rgb, forced) {
+	if (forced)
+		return forced;
+
+	const dark = [13, 18, 32];
+	const white = [255, 255, 255];
+
+	return contrastRatio(rgb, dark) >= contrastRatio(rgb, white) ? '#0d1220' : '#ffffff';
+}
+
 function themeCss(t) {
 	let css = '';
 	const rgb = hexRgb(t.primary);
@@ -73,18 +165,22 @@ function themeCss(t) {
 	if (rgb) {
 		const h = t.primary.replace('#', '').toLowerCase();
 		const on = onColorFor(t.primary, t.oncolor);
+		const darkRgb = lightenRgb(rgb, 0.1);
+		const darkH = darkRgb.map(v => v.toString(16).padStart(2, '0')).join('');
+		/* saved oncolor is the light-mode derived value; dark mode derives from the lightened accent */
+		const darkOn = darkOnColorFor(darkRgb, '');
 
 		css += ':root{--bs-primary:#' + h + ';--bs-primary-rgb:' + rgb.join(', ') + ';'
 			+ '--bs-primary-text-emphasis:color-mix(in srgb, #' + h + ' 72%, #000);'
 			+ '--bs-primary-bg-subtle:color-mix(in srgb, #' + h + ' 8%, #fff);'
 			+ '--bs-primary-border-subtle:color-mix(in srgb, #' + h + ' 20%, #fff);'
 			+ '--on-primary-color:' + on + ';}\n'
-			+ ':root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#' + h + ';'
-			+ '--bs-primary-rgb:' + rgb.join(', ') + ';'
+			+ ':root[data-theme="dark"],:root[data-darkmode="true"]{--bs-primary:#' + darkH + ';'
+			+ '--bs-primary-rgb:' + darkRgb.join(', ') + ';'
 			+ '--bs-primary-text-emphasis:color-mix(in srgb, #' + h + ' 45%, #fff);'
 			+ '--bs-primary-bg-subtle:color-mix(in srgb, #' + h + ' 22%, #0b0e15);'
 			+ '--bs-primary-border-subtle:color-mix(in srgb, #' + h + ' 38%, #0b0e15);'
-			+ '--on-primary-color:' + on + ';}\n';
+			+ '--on-primary-color:' + darkOn + ';}\n';
 	}
 
 	if (t.radius != 16)
