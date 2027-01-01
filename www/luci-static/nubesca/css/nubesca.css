@@ -465,8 +465,27 @@ body .lm-top .lm-top-actions {
 		text-shadow: none;
 	}
 	/* the burger exists at every width (it collapses the sidebar at ≥1200) and is no longer hidden per breakpoint */
-	.lm-burger {
-		display: inline-flex;
+	body .lm-top .lm-burger {
+		border-color: transparent;
+		background: transparent;
+		box-shadow: none;
+		color: var(--lm-muted);
+	}
+	body .lm-top .lm-burger:hover {
+		border-color: transparent;
+		background: var(--lm-hover);
+		color: var(--lm-muted);
+	}
+	body.lm-nav-open .lm-top .lm-burger,
+	body.lm-nav-open .lm-top .lm-burger:hover {
+		border-color: var(--lm-border);
+		background: var(--lm-surface);
+		box-shadow: var(--lm-shadow-sm);
+		color: var(--lm-muted);
+	}
+	.lm-burger svg {
+		width: 20px;
+		height: 20px;
 	}
 	.lm-crumb {
 		display: flex;
@@ -1240,7 +1259,7 @@ body .btn,body .cbi-button {
 		body .btn.danger:hover,body .btn.error:hover,body .cbi-button-negative:hover,body .cbi-button-remove:hover,body .cbi-button-reset:hover {
 			border-color: var(--bs-danger);
 			background: var(--bs-danger);
-			color: #fff;
+			color: var(--on-danger-color);
 		}
 		body .btn.success,body .cbi-button-neutral {
 			border-color: var(--lm-border-strong);
@@ -4994,6 +5013,28 @@ body.lm-glass :is(#maincontent, #modal_overlay) :is(.cbi-tabmenu, .tabs) {
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 }
 
+body.lm-glass #modal_overlay .modal .cbi-tabmenu {
+	background: color-mix(in srgb, var(--lm-surface) 44%, transparent);
+	border-color: color-mix(in srgb, var(--lm-border) 58%, transparent);
+	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 4px)) saturate(1.16);
+	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 4px)) saturate(1.16);
+}
+
+body[data-page="admin-status-channel_analysis"] .cbi-title-buttons {
+	margin-bottom: var(--lm-space-3);
+}
+
+#channel_graph {
+	border-radius: var(--lm-radius-sm);
+	overflow: hidden;
+}
+
+#channel_graph > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 body.lm-glass #maincontent .cbi-section > div[style*="background:#fff"] {
 	border: 1px solid color-mix(in srgb, var(--lm-border) 62%, transparent) !important;
 	border-radius: var(--lm-radius-sm);
@@ -5184,33 +5225,6 @@ body #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
 :root[data-theme="dark"] body.lm-glass #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section,
 :root[data-darkmode="true"] body.lm-glass #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
 	background-color: transparent;
-}
-
-/* the dispatch details on 404/500 pages are two bare siblings after the title card; group them in one bordered box */
-#maincontent > p:has(+ tt),
-#maincontent > tt {
-	margin-left: 0;
-	margin-right: 0;
-	border: 1px solid var(--lm-border);
-	background: transparent;
-}
-
-#maincontent > p:has(+ tt) {
-	margin-bottom: 0;
-	padding: 16px 20px 12px;
-	border-bottom: 0;
-	border-radius: var(--lm-radius-xl) var(--lm-radius-xl) 0 0;
-	color: var(--lm-muted);
-}
-
-#maincontent > tt {
-	display: block;
-	margin-bottom: 18px;
-	padding: 0 20px 16px;
-	border-top: 0;
-	border-radius: 0 0 var(--lm-radius-xl) var(--lm-radius-xl);
-	color: var(--lm-faint);
-	word-break: break-all;
 }
 
 /* blur preview strip: original on the left, current glass on the right, dragging the slider shows the difference */
