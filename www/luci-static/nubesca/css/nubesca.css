@@ -1111,7 +1111,7 @@ body .lm-top .lm-top-actions {
 			height: 16px;
 			border-radius: 50%;
 			background-color: color-mix(in srgb, var(--lm-text) 86%, #fff);
-			box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+			box-shadow: 0 1px 3px var(--lm-shadow-control);
 			-webkit-mask: none !important;
 			mask: none !important;
 			content: "";
@@ -1123,7 +1123,7 @@ body .lm-top .lm-top-actions {
 			background-image: none !important;
 		}
 		:is(#maincontent, #modal_overlay) input[type="checkbox"]:checked::after {
-			background-color: #fff;
+			background-color: var(--on-primary-color);
 			transform: translateX(16px);
 		}
 		/* radios stay round dots, they are not turned into switches */
@@ -1152,7 +1152,7 @@ body .lm-top .lm-top-actions {
 			width: 6px;
 			height: 6px;
 			border-radius: 50%;
-			background: #fff;
+			background: var(--on-primary-color);
 			content: "";
 		}
 		/* ---------------- 7. buttons ---------------- */
@@ -1285,12 +1285,12 @@ body .btn,body .cbi-button {
 			background: var(--lm-success-solid);
 			background-image: none;
 			box-shadow: none;
-			color: #fff;
+			color: var(--on-success-color);
 		}
 		:is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-save:hover,body .cbi-button.cbi-button-save:hover {
 			border-color: var(--lm-success-solid);
 			background: var(--lm-success-solid);
-			color: #fff;
+			color: var(--on-success-color);
 			filter: brightness(0.94);
 		}
 		/* helper buttons inside form rows are no longer neutral: action / reload / apply all join the blue action
@@ -1361,7 +1361,7 @@ body .cbi-button.cbi-button-reset {
 			padding: 12px 20px;
 			border: 1px solid var(--lm-border);
 			border-radius: var(--lm-radius);
-			box-shadow: 0 12px 28px -22px rgba(16, 32, 64, 0.28);
+			box-shadow: 0 12px 28px -22px var(--lm-shadow-card-action);
 		}
 		/* a fixed 18px gap to the card above: the wrapper establishes its own BFC (so the 18px does not collapse out
    of it) and the trailing bottom margin on the card chain is zeroed, so it is never "18 + the card's own 18" */
@@ -1892,7 +1892,7 @@ body #modal_overlay > .modal.alert-message {
 		   makes text on top read more solid (as upstream). Solid-accent .active skips it, otherwise dark text
 		   is smeared by a white haze in dark mode */
 :is(#maincontent, #modal_overlay) .ifacebadge,:is(#maincontent, #modal_overlay) .ifacebox-head:not(.active),:is(#maincontent, #modal_overlay) .zonebadge {
-			text-shadow: 0 1px 1px rgba(244, 246, 251, 0.75);
+			text-shadow: 0 1px 1px var(--lm-shadow-text);
 		}
 		:is(#maincontent, #modal_overlay) .ifacebox-descr {
 			display: block;
@@ -1972,7 +1972,7 @@ body #modal_overlay > .modal.alert-message {
 			padding: 1px;
 			border-radius: var(--lm-radius-2xs);
 			background: inherit;
-			box-shadow: 0 0 3px rgba(0, 0, 0, 0.27);
+			box-shadow: 0 0 3px var(--lm-shadow-tooltip);
 			pointer-events: none;
 		}
 		:is(#maincontent, #modal_overlay) .zonebadge .cbi-tooltip > * {
@@ -2061,9 +2061,9 @@ body #modal_overlay > .modal.alert-message {
 		}
 		/* small "show / hide" badges in card titles: a neutral visible background in dark mode keeps them readable */
 :root[data-darkmode="true"] :is(#maincontent, #modal_overlay) h3 .label,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) h3 .badge,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) legend .label,:root[data-darkmode="true"] :is(#maincontent, #modal_overlay) legend .badge,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) h3 .label,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) h3 .badge,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) legend .label,:root[data-theme="dark"] :is(#maincontent, #modal_overlay) legend .badge {
-			border: 1px solid rgba(255, 255, 255, 0.16);
-			background: rgba(255, 255, 255, 0.10);
-			color: #e6ecf6;
+			border: 1px solid var(--lm-on-surface-border);
+			background: var(--lm-on-surface-bg);
+			color: var(--lm-on-surface-fg);
 		}
 		:is(#maincontent, #modal_overlay) .uci-change-list {
 			border-radius: var(--lm-radius-sm);
@@ -2094,7 +2094,7 @@ body .cbi-tooltip-container {
 			border: 1px solid var(--lm-border);
 			border-radius: var(--lm-radius-sm);
 			background: var(--lm-popover);
-			box-shadow: 0 18px 40px rgba(10, 16, 30, 0.16);
+			box-shadow: 0 18px 40px var(--lm-shadow-popover);
 			color: var(--lm-text);
 			font-size: 12px;
 			opacity: 0;
@@ -2342,7 +2342,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				z-index: 80;
 				display: block;
 				/* the scrim only dims now, the background is no longer blurred (was backdrop-filter: blur(2px)) */
-		background: rgba(12, 18, 32, 0.42);
+		background: var(--lm-nav-scrim-bg);
 			}
 		}
 
@@ -2402,7 +2402,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				border: 1px solid var(--lm-border);
 				border-radius: var(--lm-radius-sm);
 				background: var(--lm-surface);
-				box-shadow: 0 24px 48px -28px rgba(16, 32, 64, 0.45);
+				box-shadow: 0 24px 48px -28px var(--lm-shadow-flyout);
 			}
 			html.lm-rail body .lm-side .lm-group[data-rail-open] > .lm-group-head {
 				background: var(--lm-primary-soft);
@@ -2465,7 +2465,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				transition: opacity 0.125s ease-in;
 				opacity: 0;
 				visibility: hidden;
-				background-color: rgba(10, 15, 26, 0.45);
+				background-color: var(--lm-scrim-bg);
 				-webkit-backdrop-filter: none;
 				backdrop-filter: none;
 			}
@@ -2491,7 +2491,7 @@ body .lm-login .modal.login .cbi-map,body .lm-login .modal.login .cbi-section,bo
 				border: 1px solid var(--lm-border);
 				border-radius: var(--lm-radius);
 				background-color: var(--lm-popover);
-				box-shadow: 0 32px 80px rgba(6, 12, 24, 0.34);
+				box-shadow: 0 32px 80px var(--lm-shadow-modal);
 			}
 			/* notice modals (ui.showModal: rebooting… / writing… / confirmations) hold one or two lines, so 90% width with a
 	   600 cap turned them into a wide bar crowded on the left and empty on the right, stuck to the top. They now
@@ -2783,7 +2783,7 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 			background-image: none;
 		}
 		:is(#maincontent, #modal_overlay) .cbi-dropdown input[type="checkbox"]:checked::after {
-			border-color: #fff;
+			border-color: var(--on-primary-color);
 		}
 		/* do not let a card clip an open dropdown: .cbi-section / .cbi-map are covered by the lift family above; tables,
 		   section-nodes and cbi-values keep their own overflow:hidden and are released in §21 */
@@ -2852,11 +2852,11 @@ body .cbi-dropdown[open] > ul.dropdown > li + li {
 		}
 		/* save button: solid green with white text (cascade's .btn colour pressed it dark) */
 body .cbi-button.cbi-button-save,:is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-save {
-			color: #fff;
+			color: var(--on-success-color);
 			text-shadow: none;
 		}
 		body .cbi-button.cbi-button-save[disabled] {
-			color: rgba(255, 255, 255, 0.85);
+			color: color-mix(in srgb, var(--on-success-color) 85%, transparent);
 		}
 		
 		/* ---- 2. title card: the description below the title belongs to the same white card ----
@@ -3013,6 +3013,23 @@ body .cbi-button-save,body .cbi-button-save.important,body .btn.cbi-button-save,
 			border-color: var(--lm-muted);
 			color: var(--lm-text);
 		}
+		/* the ID-scoped neutral rule above has higher specificity than body .btn.primary, so primary actions need
+		   their own later override. Hover only changes fill/border; the on-primary text token stays unchanged. */
+		body :is(#maincontent, #modal_overlay) .btn.primary,
+		body :is(#maincontent, #modal_overlay) .cbi-button.primary {
+			border-color: transparent;
+			background: linear-gradient(180deg, var(--lm-primary), var(--primary-color-medium));
+			background-image: linear-gradient(180deg, var(--lm-primary), var(--primary-color-medium));
+			box-shadow: 0 6px 14px color-mix(in srgb, var(--lm-primary) 26%, transparent);
+			color: var(--on-primary-color);
+		}
+		body :is(#maincontent, #modal_overlay) .btn.primary:hover,
+		body :is(#maincontent, #modal_overlay) .cbi-button.primary:hover {
+			border-color: transparent;
+			background: linear-gradient(180deg, var(--primary-color-medium), var(--primary-color-medium));
+			background-image: linear-gradient(180deg, var(--primary-color-medium), var(--primary-color-medium));
+			color: var(--on-primary-color);
+		}
 		/* save / enable: green text and border */
 body :is(#maincontent, #modal_overlay) .cbi-button-save,body :is(#maincontent, #modal_overlay) .cbi-button-positive,body :is(#maincontent, #modal_overlay) .cbi-button-fieldadd,body :is(#maincontent, #modal_overlay) .cbi-button-add {
 			background: var(--lm-btn-bg);
@@ -3122,7 +3139,7 @@ body :is(#maincontent, #modal_overlay) :is(.btn, .cbi-button).cbi-button-save,bo
 		}
 		:is(#maincontent, #modal_overlay) table.table .cbi-dropdown[open] > ul.dropdown {
 			z-index: 901;
-			box-shadow: 0 14px 30px rgba(22, 34, 60, 0.14);
+			box-shadow: 0 14px 30px var(--lm-shadow-dropdown);
 		}
 		/* ---- 22. keyboard focus on dropdown options is no longer cascade's amber ring but the theme's light blue /
    accent ---- */
@@ -3158,13 +3175,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 		body :is(#maincontent, #modal_overlay) .cbi-dropdown[open]:not(.multiple) > ul.dropdown > li[selected]::after {
 			content: none;
 		}
-		/* ---- 24. headings keep the dark ink; body text, labels, descriptions, tabs and menus all become #333333 ---- */
-:root {
-			--lm-heading: #16202e;
-		}
-		:root[data-theme="dark"] {
-			--lm-heading: #e6ecf6;
-		}
+		/* ---- 24. headings use the theme token; body text, labels, descriptions, tabs and menus stay inked ---- */
 		body :is(h1, h2, h3, h4, h5, h6, legend),body :is(#maincontent, #modal_overlay) :is(h1, h2, h3, h4, h5, h6, legend),body .lm-card-title,body .cbi-map > h2,body .cbi-section > h3,#maincontent :is(h1, h2, h3, h4, h5, h6, legend),#modal_overlay :is(h1, h2, h3, h4, h5, h6, legend) {
 			color: var(--lm-heading) !important;
 		}
@@ -3232,7 +3243,7 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 :root[data-theme="dark"] :is(#maincontent, #modal_overlay) .cbi-page-actions .cbi-button.cbi-button-apply:hover {
 	color: var(--on-primary-color);
 	font-weight: 650;
-	box-shadow: 0 6px 20px -10px rgba(47, 116, 240, 0.95);
+	box-shadow: 0 6px 20px -10px var(--lm-shadow-primary-glow);
 }
 
 /* ---------------- 30. wide tables split into row cards (following the stock theme's mobile.css) ----------------
@@ -3737,14 +3748,38 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				z-index: 2;
 				margin: -16px -16px 12px;
 				padding: 14px 16px 10px;
-				background: var(--lm-popover);
-				border-bottom: 1px solid var(--lm-border);
+				background: var(--lm-modal-bar-bg);
+				border-bottom: 1px solid var(--lm-modal-bar-border);
 			}
-			/* the action bar sticks to the bottom and leaves room for the iPhone safe area. uci-dialog puts its buttons in
-	   div.button-row and plain forms in .cbi-page-actions, both are handled */
-	body #modal_overlay .modal .cbi-page-actions,
-		body #modal_overlay .modal > .button-row,
-		body #modal_overlay .modal > .right {
+			/* bare package output/dependency sheets have no form padding wrapper: remove the modal's top padding so the
+			   sticky title can bleed to the rounded top edge instead of sitting 16px inside the sheet */
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre),
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> textarea),
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) {
+				padding-top: 0;
+			}
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre) > h4,
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> textarea) > h4,
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) > h4 {
+				margin-top: 0;
+			}
+			/* sticky bars belong only to bottom-sheet modals. Centred short dialogs (session expiry, status notices)
+			   keep their normal flow: the negative sheet margins assume 16px padding and would shift the button row. */
+	body #modal_overlay > .modal.cbi-modal .cbi-page-actions,
+		body #modal_overlay > .modal.cbi-modal > .button-row,
+		body #modal_overlay > .modal.cbi-modal > .right,
+		body #modal_overlay > .modal.uci-dialog .cbi-page-actions,
+		body #modal_overlay > .modal.uci-dialog > .button-row,
+		body #modal_overlay > .modal.uci-dialog > .right,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> pre) .cbi-page-actions,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> pre) > .button-row,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> pre) > .right,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> textarea) .cbi-page-actions,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> textarea) > .button-row,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> textarea) > .right,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(ul.deps) .cbi-page-actions,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(ul.deps) > .button-row,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(ul.deps) > .right {
 				position: sticky;
 				bottom: 0;
 				z-index: 2;
@@ -3754,12 +3789,42 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			justify-content: flex-end;
 			margin: 14px -16px -10px;
 				padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-				border-top: 1px solid var(--lm-border);
-				background: var(--lm-popover);
-				box-shadow: 0 -8px 18px rgba(6, 12, 24, 0.08);
+				border-top: 1px solid var(--lm-modal-bar-border);
+				background: var(--lm-modal-bar-bg);
+				box-shadow: 0 -8px 18px var(--lm-shadow-sheet);
 			}
-			body #modal_overlay .modal .cbi-page-actions > :is(.btn, .cbi-button),	body #modal_overlay .modal > .button-row > :is(.btn, .cbi-button),
-		body #modal_overlay .modal > .right > :is(.btn, .cbi-button) {
+			body #modal_overlay > .modal.cbi-modal .cbi-page-actions > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.cbi-modal > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.cbi-modal > .right > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.uci-dialog .cbi-page-actions > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.uci-dialog > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.uci-dialog > .right > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> pre) > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> pre) > .right > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> textarea) > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(> textarea) > .right > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(ul.deps) > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):has(ul.deps) > .right > :is(.btn, .cbi-button) {
+				flex: 1 1 0;
+			}
+			/* centered short dialogs keep their own padding and flow; buttons still stretch to the content width */
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):not(:has(> pre)):not(:has(> textarea)):not(:has(ul.deps)) > :is(.button-row, .right),
+		body #modal_overlay > .modal.alert-message .button-row,
+		body #modal_overlay > .modal.alert-message .right {
+				position: static;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				justify-content: flex-end;
+				margin: 14px 0 0;
+				padding: 0;
+				border-top: 0;
+				background: transparent;
+				box-shadow: none;
+			}
+			body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.login):not(:has(> pre)):not(:has(> textarea)):not(:has(ul.deps)) > :is(.button-row, .right) > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.alert-message .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay > .modal.alert-message .right > :is(.btn, .cbi-button) {
 				flex: 1 1 0;
 			}
 		}
@@ -3789,13 +3854,13 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 input,textarea,select {
 			width: 210px;
 		}
-		/* emphasis on <var> in field descriptions (upstream: an italic variable name in a fixed #0069d6) */
+		/* emphasis on <var> in field descriptions (upstream: an italic variable name in a fixed var(--bs-primary)) */
 :is(#maincontent, #modal_overlay) :is(.cbi-value, .td.cbi-value-field) var {
-			color: #0069d6;
+			color: var(--bs-primary);
 			font-style: italic;
 		}
 		:is(#maincontent, #modal_overlay) :is(.cbi-value, .td.cbi-value-field) var[data-tooltip],:is(#maincontent, #modal_overlay) :is(.cbi-value, .td.cbi-value-field) var.cbi-tooltip-container {
-			border-bottom: 1px dotted #0069d6;
+			border-bottom: 1px dotted var(--bs-primary);
 			cursor: help;
 		}
 		:is(#maincontent, #modal_overlay) :is(.cbi-value, .td.cbi-value-field) var.cbi-tooltip-container,:is(#maincontent, #modal_overlay) .td.cbi-value-field var.cbi-tooltip-container .cbi-tooltip {
@@ -4172,8 +4237,8 @@ body .lm-select-pop > li {
 				z-index: 2;
 				margin: -16px -16px 10px;
 				padding: 14px 16px;
-				border-bottom: 1px solid var(--lm-border);
-				background-color: var(--lm-surface);
+				border-bottom: 1px solid var(--lm-modal-bar-border);
+				background-color: var(--lm-modal-bar-bg);
 			}
 			#modal_overlay .modal.cbi-modal > .cbi-map {
 				overflow-y: visible;
@@ -4187,8 +4252,8 @@ body .lm-select-pop > li {
 				z-index: 2;
 				margin: 10px -16px -10px;
 				padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-				border-top: 1px solid var(--lm-border);
-				background-color: var(--lm-surface);
+				border-top: 1px solid var(--lm-modal-bar-border);
+				background-color: var(--lm-modal-bar-bg);
 			}
 			/* scroll containers inside the content (<pre>, long tables) hand scrolling back to the outer box, otherwise one swipe
    on a phone only moves a small patch */
@@ -4603,7 +4668,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	border: 1px solid var(--lm-border);
 	border-radius: 0 var(--lm-radius-btn) var(--lm-radius-btn) 0;
 	background: var(--lm-field);
-	color: #c44;
+	color: var(--bs-danger);
 	font-size: 14px;
 	font-weight: 700;
 	line-height: 1;
@@ -4674,7 +4739,7 @@ body[data-page="admin-system-admin-sshkeys"] .cbi-dynlist {
 	border-radius: var(--lm-radius-sm);
 	background-color: var(--lm-popover);
 	background-image: none;
-	box-shadow: 0 18px 40px rgba(10, 16, 30, 0.16);
+	box-shadow: 0 18px 40px var(--lm-shadow-popover);
 	transition: max-height 0.125s ease-in;
 }
 
@@ -4715,7 +4780,7 @@ body .lm-select-pop {
 	border: 1px solid var(--lm-border);
 	border-radius: var(--lm-radius-sm);
 	background-color: var(--lm-popover);
-	box-shadow: 0 18px 40px rgba(10, 16, 30, 0.16);
+	box-shadow: 0 18px 40px var(--lm-shadow-popover);
 	list-style: none;
 }
 
@@ -4863,7 +4928,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section {
 
 body.lm-glass .lm-side {
 	background: transparent;
-	border-right-color: rgb(255 255 255 / 0.55);
+	border-right-color: var(--lm-glass-strong-border);
 }
 
 /* the blur lives on a pseudo layer, not on .lm-side itself: a backdrop-filter on the sidebar would make it the
@@ -4880,7 +4945,16 @@ body.lm-glass .lm-side::before {
 
 :root[data-theme="dark"] body.lm-glass .lm-side,
 :root[data-darkmode="true"] body.lm-glass .lm-side {
-	border-right-color: rgb(255 255 255 / 0.08);
+	border-right-color: var(--lm-glass-strong-border);
+}
+
+/* the mobile drawer overlays dense tables and long forms, so it needs a stronger plate than the desktop rail */
+@media (max-width: 1199px) {
+	body.lm-glass .lm-side::before {
+		background: var(--lm-drawer-glass-bg);
+		-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.18);
+		backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 6px)) saturate(1.18);
+	}
 }
 
 /* the table and table header inside a card are solid white and block the blur; under glass they become translucent */
@@ -4916,21 +4990,39 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section-node > h3 {
 	background: transparent;
 }
 
+body.lm-glass {
+	--lm-modal-bar-bg: var(--lm-modal-bar-glass-bg);
+	--lm-modal-bar-border: transparent;
+}
+
 /* modals join the glass family with a higher opacity than the cards (0.72 vs 0.6): they hold forms and long lists
-   and too much blur makes text unreadable. Header and button strips keep a solid --lm-surface base so they do not
-   blend into the body when stuck to top or bottom. */
+   and too much blur makes text unreadable. Sticky header/action strips use the same translucent family so content
+   scrolling beneath them is blurred instead of being hidden by an opaque bar. */
 body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
 body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
-	background-color: rgb(255 255 255 / 0.72);
+	background-color: var(--lm-modal-glass-bg);
 	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.2);
 	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) + 8px)) saturate(1.2);
 }
 
-:root[data-theme="dark"] body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
-:root[data-theme="dark"] body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login),
-:root[data-darkmode="true"] body.lm-glass #modal_overlay > .modal:not(.alert-message):not(.login),
-:root[data-darkmode="true"] body.lm-glass #modal_overlay > div > .modal:not(.alert-message):not(.login) {
-	background-color: rgb(22 28 38 / 0.78);
+body.lm-glass #modal_overlay .modal > h4,
+body.lm-glass #modal_overlay .modal .cbi-page-actions,
+body.lm-glass #modal_overlay .modal > .button-row,
+body.lm-glass #modal_overlay .modal > .right {
+	background-color: var(--lm-modal-bar-glass-bg);
+	border-color: transparent;
+	/* the modal shell already carries the glass pass; a second backdrop on a transparent child is composited as a
+	   white plate by Chromium, so title/action bars stay transparent without their own blur. */
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
+}
+
+body.lm-glass #modal_overlay .modal > pre,
+body.lm-glass #modal_overlay .modal .cbi-map > pre {
+	background-color: color-mix(in srgb, var(--lm-field) 46%, transparent);
+	-webkit-backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 4px)) saturate(1.1);
+	backdrop-filter: blur(calc(var(--lm-glass-blur, 14px) - 4px)) saturate(1.1);
 }
 
 /* a textarea is for reading content, not for typing a word into a single-line box, so it turns translucent in glass mode
@@ -4944,7 +5036,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) textarea {
 
 :root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) textarea,
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) textarea {
-	background-color: rgb(22 28 38 / 0.8);
+	background-color: var(--lm-field-glass-bg);
 }
 
 /* the log output box (textarea#syslog / .cbi-input-textarea) has its own id-level rule setting --lm-surface-2 with
@@ -4961,7 +5053,7 @@ body.lm-glass #modal_overlay textarea.cbi-input-textarea {
 :root[data-darkmode="true"] body.lm-glass #maincontent textarea#syslog,
 :root[data-darkmode="true"] body.lm-glass #maincontent textarea.cbi-input-textarea,
 :root[data-darkmode="true"] body.lm-glass #modal_overlay textarea.cbi-input-textarea {
-	background-color: rgb(22 28 38 / 0.8);
+	background-color: var(--lm-field-glass-bg);
 }
 
 /* System → Scheduled Tasks: the page is "h2 + description + one textarea + action bar" with no .cbi-section around the
@@ -5204,7 +5296,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
-	border-color: rgb(255 255 255 / 0.5);
+	border-color: var(--lm-glass-border);
 }
 
 :root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) h2,
@@ -5216,7 +5308,15 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + p,
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 	background: var(--lm-glass-bg);
-	border-color: rgb(255 255 255 / 0.08);
+	border-color: var(--lm-glass-border);
+}
+
+/* the description's bottom border is the title card's lower edge, but on glass it reads as a hard divider under the
+   subtitle. Keep the glass fill and side/top outline, and let the card separation come from the 18px gap. */
+body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,
+body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,
+body.lm-glass :is(#maincontent, #modal_overlay) h2 + p {
+	border-bottom-color: transparent;
 }
 
 /* nested card groups (backup/flash sections, tabbed modal forms and VLAN/table subsections) should not stack another
@@ -5266,8 +5366,8 @@ body #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
 	bottom: 6px;
 	padding: 1px 6px;
 	border-radius: 6px;
-	background: rgb(0 0 0 / 0.42);
-	color: #fff;
+	background: var(--lm-overlay-bg);
+	color: var(--lm-overlay-fg);
 	font-size: 11px;
 	line-height: 1.5;
 }
@@ -5339,7 +5439,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) .table .th {
 body.lm-glass :is(#maincontent, #modal_overlay) h2:has(+ .cbi-map-descr) {
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;
-	background: rgb(255 255 255 / 0.72);
+	background: var(--lm-modal-glass-bg);
 }
 
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr {
@@ -5347,14 +5447,14 @@ body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr {
 	border-top-right-radius: 0;
 	border-bottom-left-radius: var(--lm-radius-xl);
 	border-bottom-right-radius: var(--lm-radius-xl);
-	background: rgb(255 255 255 / 0.72);
+	background: var(--lm-modal-glass-bg);
 }
 
 :root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) h2:has(+ .cbi-map-descr),
 :root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2:has(+ .cbi-map-descr),
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr {
-	background: rgb(22 28 38 / 0.72);
+	background: var(--lm-modal-glass-bg);
 }
 
 

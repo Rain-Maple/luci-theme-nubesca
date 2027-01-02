@@ -573,14 +573,21 @@
 		}, true);
 		/* the desktop width must not keep the drawer state, otherwise the background stays scroll-locked after a resize back */
 		let resizeTimer = null;
+		const closeMobileDrawer = function () {
+			document.body.classList.remove('lm-nav-open');
+			document.documentElement.style.overflow = '';
+			const burger = document.getElementById('lm-burger');
+			if (burger)
+				burger.setAttribute('aria-expanded', 'false');
+		};
 		const onViewportChange = function () {
 			closeAll();
 			closeRail();
 			/* icon rail: at ≥1200 html.lm-rail decides (the ‹/› button under the logo toggles it, state kept in
 		   localStorage). Only group icons remain; clicking one opens that group's own child card to the
 		   right of the icons, and clicking another icon, empty space or scrolling closes it. */
-			if (window.innerWidth >= 1200 && body.classList.contains('lm-nav-open'))
-				setDrawer(false);
+			if (window.innerWidth >= 1200 && document.body.classList.contains('lm-nav-open'))
+				closeMobileDrawer();
 			clearTimeout(resizeTimer);
 			resizeTimer = setTimeout(scan, 220);
 		};
