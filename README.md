@@ -99,7 +99,7 @@ make package/luci-theme-nubesca/compile V=s
 
 ```sh
 find bin/packages -name 'luci-theme-nubesca-*.apk'
-# 典型路径：bin/packages/x86_64/base/luci-theme-nubesca-1.0.2-r1.apk
+# 典型路径：bin/packages/x86_64/base/luci-theme-nubesca-1.0.3-r1.apk
 ```
 
 如果 `bin/packages` 下没有产物，先清掉这一包的构建目录再重来：
@@ -120,16 +120,16 @@ sh tools/check-package.sh
 ### 6. 装到路由器
 
 ```sh
-scp bin/packages/*/base/luci-theme-nubesca-1.0.2-r1.apk root@192.168.1.1:/tmp/
+scp bin/packages/*/base/luci-theme-nubesca-1.0.3-r1.apk root@192.168.1.1:/tmp/
 ssh root@192.168.1.1
 cd /tmp
-apk add --allow-untrusted ./luci-theme-nubesca-1.0.2-r1.apk
+apk add --allow-untrusted ./luci-theme-nubesca-1.0.3-r1.apk
 ```
 
 - **`--allow-untrusted` 是必须的**：SDK 编出来的 apk 不带签名，不加这个参数 apk 会拒绝安装。在 LuCI 的「软件包」页上传也一样会提示未签名。
 - 路由器没外网时再加 `--network=no`，否则 apk 会先去拉 `packages.adb` 索引然后卡住：
   ```sh
-  apk add --network=no --allow-untrusted ./luci-theme-nubesca-1.0.2-r1.apk
+  apk add --network=no --allow-untrusted ./luci-theme-nubesca-1.0.3-r1.apk
   ```
 - 装完主题会自动注册并切成默认主题；没切的话手动指定：
   ```sh
