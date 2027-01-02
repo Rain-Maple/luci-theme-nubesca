@@ -1737,7 +1737,7 @@ body .modal:not(.alert-message) {
 		body .modal .button-row {
 			display: flex;
 			flex-wrap: wrap;
-			gap: 8px;
+			gap: var(--lm-space-2);
 			justify-content: flex-end;
 			margin-top: 14px;
 		}
@@ -2685,7 +2685,12 @@ body .cbi-button.cbi-button-edit {
 		     opening onto nothing: .cbi-section / .cbi-map (card shells), table.table (the real table on the diagnostics
 		     page), .cbi-section-node (shell-less form pages, the glass rule only targets #view > .cbi-section-node),
 		     .cbi-page-actions (the Save & Apply bar). */
-:is(#maincontent, #modal_overlay) .cbi-section:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-map:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-section-node:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) table.table:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-page-actions:has(.cbi-dropdown[open]) {
+:is(#maincontent, #modal_overlay) .cbi-section:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-map:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-section-node:has(.cbi-dropdown[open]),:is(#maincontent, #modal_overlay) .cbi-page-actions:has(.cbi-dropdown[open]) {
+			position: relative;
+			z-index: 30;
+			overflow: visible;
+		}
+		:is(#maincontent, #modal_overlay) table.table:has(.cbi-dropdown[open]) {
 			position: relative;
 			z-index: 30;
 			overflow: visible;
@@ -3702,7 +3707,11 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			}
 			/* modals (interface editing and friends) become a full-screen sheet rising from the bottom; the login card is
    .modal.login and is unaffected */
-	body #modal_overlay > .modal.cbi-modal,	body #modal_overlay > .modal.uci-dialog {
+	body #modal_overlay > .modal.cbi-modal,
+		body #modal_overlay > .modal.uci-dialog,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> textarea),
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) {
 				position: fixed;
 				inset: auto 0 0 0;
 				width: auto !important;
@@ -3710,13 +3719,19 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 				margin: 0 !important;
 				
 				max-height: calc(100dvh - 36px);
+				overflow-y: auto;
+				overscroll-behavior: contain;
+				-webkit-overflow-scrolling: touch;
 				padding: 16px 16px 10px;
 				border-radius: var(--lm-radius-xl) var(--lm-radius-xl) 0 0;
 				border-bottom: 0;
 				animation: lm-sheet-up 0.22s ease both;
 			}
 			/* the heading is sticky so a long form still shows which block you are in */
-	body #modal_overlay > :is(.cbi-modal, .uci-dialog) > h4 {
+	body #modal_overlay > :is(.cbi-modal, .uci-dialog) > h4,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre) > h4,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> textarea) > h4,
+		body #modal_overlay > .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) > h4 {
 				position: sticky;
 				top: 0;
 				z-index: 2;
@@ -3727,17 +3742,24 @@ body :is(#maincontent, #modal_overlay) .cbi-dropdown[open] > ul.dropdown > li[se
 			}
 			/* the action bar sticks to the bottom and leaves room for the iPhone safe area. uci-dialog puts its buttons in
 	   div.button-row and plain forms in .cbi-page-actions, both are handled */
-	body #modal_overlay .modal .cbi-page-actions,	body #modal_overlay .modal > .button-row {
+	body #modal_overlay .modal .cbi-page-actions,
+		body #modal_overlay .modal > .button-row,
+		body #modal_overlay .modal > .right {
 				position: sticky;
 				bottom: 0;
 				z-index: 2;
-				margin: 14px -16px -10px;
+				display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			justify-content: flex-end;
+			margin: 14px -16px -10px;
 				padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
 				border-top: 1px solid var(--lm-border);
 				background: var(--lm-popover);
 				box-shadow: 0 -8px 18px rgba(6, 12, 24, 0.08);
 			}
-			body #modal_overlay .modal .cbi-page-actions > :is(.btn, .cbi-button),	body #modal_overlay .modal > .button-row > :is(.btn, .cbi-button) {
+			body #modal_overlay .modal .cbi-page-actions > :is(.btn, .cbi-button),	body #modal_overlay .modal > .button-row > :is(.btn, .cbi-button),
+		body #modal_overlay .modal > .right > :is(.btn, .cbi-button) {
 				flex: 1 1 0;
 			}
 		}
@@ -4171,9 +4193,16 @@ body .lm-select-pop > li {
 			/* scroll containers inside the content (<pre>, long tables) hand scrolling back to the outer box, otherwise one swipe
    on a phone only moves a small patch */
 			#modal_overlay .modal.cbi-modal > pre,
-			#modal_overlay .modal.cbi-modal > .cbi-map > pre {
+			#modal_overlay .modal.cbi-modal > .cbi-map > pre,
+			#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login) > pre {
 				max-height: none;
 				overflow: visible;
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+			}
+			#modal_overlay .modal ul.deps li > span {
+				white-space: normal;
+				overflow-wrap: anywhere;
 			}
 		}
 		/* ================================================================
@@ -4825,25 +4854,28 @@ body.lm-has-bg .lm-login {
    controlled by theme.glass in /etc/config/nubesca; header.ut adds .lm-glass to body and inlines --lm-glass-blur. Only
    three layers are covered (sidebar / topbar / cards); inputs, dropdowns and popups stay opaque — they are targets and
    blur makes text unreadable. */
-body.lm-glass .lm-side,
 body.lm-glass .lm-top,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section {
-	background: rgb(255 255 255 / 0.6);
+	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 }
 
 body.lm-glass .lm-side {
+	background: transparent;
 	border-right-color: rgb(255 255 255 / 0.55);
 }
 
-:root[data-theme="dark"] body.lm-glass .lm-side,
-:root[data-theme="dark"] body.lm-glass .lm-top,
-:root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section,
-:root[data-darkmode="true"] body.lm-glass .lm-side,
-:root[data-darkmode="true"] body.lm-glass .lm-top,
-:root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-section {
-	background: rgb(22 28 38 / 0.56);
+/* the blur lives on a pseudo layer, not on .lm-side itself: a backdrop-filter on the sidebar would make it the
+   containing block for the rail flyout and clip the fixed-position panel. */
+body.lm-glass .lm-side::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: var(--lm-glass-bg);
+	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
+	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 }
 
 :root[data-theme="dark"] body.lm-glass .lm-side,
@@ -4869,20 +4901,9 @@ body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,
 body.lm-glass #maincontent #view > div > .cbi-section-node,
 body.lm-glass #maincontent #view > .cbi-section-node,
 body.lm-glass :is(#maincontent, #modal_overlay) .table:not(.cbi-section .table) {
-	background: rgb(255 255 255 / 0.6);
+	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
-}
-
-:root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,
-:root[data-theme="dark"] body.lm-glass #maincontent #view > div > .cbi-section-node,
-:root[data-theme="dark"] body.lm-glass #maincontent #view > .cbi-section-node,
-:root[data-theme="dark"] body.lm-glass :is(#maincontent, #modal_overlay) .table:not(.cbi-section .table),
-:root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-section-descr,
-:root[data-darkmode="true"] body.lm-glass #maincontent #view > div > .cbi-section-node,
-:root[data-darkmode="true"] body.lm-glass #maincontent #view > .cbi-section-node,
-:root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) .table:not(.cbi-section .table) {
-	background: rgb(22 28 38 / 0.56);
 }
 
 /* the card header strip is a gradient from --lm-thead (pure white) to transparent. It is invisible against a solid white
@@ -4962,14 +4983,9 @@ body #maincontent #view > p:has(> textarea) > textarea {
 }
 
 body.lm-glass #maincontent #view > p:has(> textarea) {
-	background: rgb(255 255 255 / 0.6);
+	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
-}
-
-:root[data-theme="dark"] body.lm-glass #maincontent #view > p:has(> textarea),
-:root[data-darkmode="true"] body.lm-glass #maincontent #view > p:has(> textarea) {
-	background: rgb(22 28 38 / 0.56);
 }
 
 /* the base row is a solid surface of its own, so every odd row paints a white rectangle on top of the card and only
@@ -5045,15 +5061,8 @@ body.lm-glass #maincontent .cbi-section > div[style*="background:#fff"] svg {
 	background: transparent !important;
 }
 
-/* the icon-rail flyout is positioned fixed inside the sidebar, and a backdrop-filter on .lm-side makes that sidebar a
-   containing block for it: the panel is then clipped away and never drawn at all. In the rail the sidebar therefore
-   drops its own blur (it is a 72px strip, the loss is invisible) and the flyout carries the glass instead; left opaque
-   the panel reads as a card pasted on the photo, the one hole in an otherwise glassy rail. */
-html.lm-rail body.lm-glass .lm-side {
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-}
-
+/* the icon-rail flyout carries its own stronger glass; the sidebar pseudo layer does not create a containing block,
+   so the fixed panel can still escape the rail. */
 html.lm-rail body.lm-glass .lm-side .lm-group[data-rail-open] > .lm-list {
 	background: color-mix(in srgb, var(--lm-surface) 72%, transparent);
 	border-color: color-mix(in srgb, var(--lm-border) 68%, transparent);
@@ -5064,7 +5073,7 @@ html.lm-rail body.lm-glass .lm-side .lm-group[data-rail-open] > .lm-list {
 /* while a dialog is open the fixed frosted bars drop their blur: Chromium refuses to compose LuCI's fixed dialog
    layer on top of them (the scrim and the modal are painted nowhere and swallow clicks). They lie under the scrim
    at that moment, so nothing is lost; nubesca.js sets .lm-modal-open with the dialog. */
-body.lm-modal-open .lm-side,
+body.lm-modal-open .lm-side::before,
 body.lm-modal-open .lm-top,
 html.lm-rail body.lm-modal-open .lm-side .lm-group[data-rail-open] > .lm-list {
 	-webkit-backdrop-filter: none;
@@ -5192,7 +5201,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) h2,
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,
 body.lm-glass :is(#maincontent, #modal_overlay) h2 + p,
 body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
-	background: rgb(255 255 255 / 0.6);
+	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	border-color: rgb(255 255 255 / 0.5);
@@ -5206,7 +5215,7 @@ body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + .cbi-map-descr,
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) h2 + p,
 :root[data-darkmode="true"] body.lm-glass :is(#maincontent, #modal_overlay) .cbi-page-actions {
-	background: rgb(22 28 38 / 0.56);
+	background: var(--lm-glass-bg);
 	border-color: rgb(255 255 255 / 0.08);
 }
 
@@ -5244,13 +5253,13 @@ body #modal_overlay .modal:not(.alert-message):not(.login) .cbi-section {
 .lm-glass-frost {
 	position: absolute;
 	inset: 0 0 0 50%;
-	background: rgb(255 255 255 / 0.6);
+	background: var(--lm-glass-bg);
 	-webkit-backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 	backdrop-filter: blur(var(--lm-glass-blur, 14px)) saturate(1.14);
 }
 :root[data-theme="dark"] .lm-glass-frost,
 :root[data-darkmode="true"] .lm-glass-frost {
-	background: rgb(22 28 38 / 0.56);
+	background: var(--lm-glass-bg);
 }
 .lm-glass-tag {
 	position: absolute;
@@ -5387,7 +5396,13 @@ body :is(#maincontent, #modal_overlay) .cbi-section:has(> textarea) {
 
 	#modal_overlay .modal.cbi-modal > h4,
 	#modal_overlay .modal.cbi-modal > .button-row,
-	#modal_overlay .modal.cbi-modal > .right {
+	#modal_overlay .modal.cbi-modal > .right,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre) > h4,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre) > .button-row,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(> pre) > .right,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) > h4,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) > .button-row,
+	#modal_overlay .modal:not(.cbi-modal):not(.uci-dialog):not(.alert-message):not(.login):has(ul.deps) > .right {
 		max-width: none;
 		width: calc(100% + 32px);
 	}

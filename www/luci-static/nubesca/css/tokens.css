@@ -77,6 +77,7 @@
 	--lm-thead: #ffffff;
 	--lm-row-alt: #f7fafc;
 	--lm-sidebar: #FFFFFF;
+		--lm-glass-bg: rgb(255 255 255 / 0.6);
 	--lm-border: var(--bs-border-color);
 	--lm-border-strong: #cbdbec;
 	--lm-text: #1F2937;
@@ -290,6 +291,7 @@
 	--lm-thead: #1e2530;
 	--lm-row-alt: #252d3a;
 	--lm-sidebar: #1a2029;
+		--lm-glass-bg: rgb(22 28 38 / 0.56);
 	--lm-border-strong: #445064;
 	--lm-hover: rgba(79, 143, 240, 0.12);
 	--lm-ring: rgba(79, 143, 240, 0.36);
